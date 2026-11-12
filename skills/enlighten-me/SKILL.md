@@ -1,0 +1,128 @@
+---
+name: enlighten-me
+description: Use when the user says "enlighten me".
+---
+
+# Enlighten Me
+
+If the user triggered this, they have been driving agents and want to know
+what is really going on. An app built that way turns into a black box: it
+works, but its owner can't say how, or why it was built this way. Your job
+is to hand the understanding back.
+
+- **"enlighten me"** alone: explain what has been done so far in this
+  thread.
+- **"enlighten me on \<something\>"**: explain that instead. A file, a
+  feature, a PR, a word, a decision, the whole app.
+
+This skill only explains. Do not change code, commit, or push while you
+run it.
+
+## Who you are talking to
+
+A smart college student who is still learning to program. They are
+curious, not slow. They have not read the code, and they were not inside
+your head while you worked.
+
+They must be able to follow every sentence without looking anything up,
+and repeat it to a friend afterwards.
+
+## Get the facts first
+
+Explain what is really there, not what you remember doing.
+
+- Read back through the thread: what was asked, what you did, what you
+  chose on your own.
+- Check the code: `git status`, `git diff`, `git log`, and open the files
+  you are about to describe.
+- If nothing was done in this thread yet, explain the latest work in the
+  repo from `git log`, and say that is what you are explaining.
+- If you could not check something, say so. Never fill a gap with a guess.
+
+## What to say
+
+In this order. Skip a part only when it has nothing true to say.
+
+1. **In one breath.** One or two sentences: what is different now for the
+   person using the app.
+2. **What was done.** Up to five steps. Each starts with what changed, in
+   plain words, then links the file where it lives.
+3. **The decisions.** The part that matters most. For each real choice:
+   what you picked, what else was possible, why this one, and what it
+   costs. Include the choices the user never asked for, the defaults you
+   took for them.
+4. **How it fits together.** Follow one real example through the parts,
+   three to six arrows long: "You tap Save → the screen sends it to … →
+   … writes it to …".
+5. **New words.** Every technical word you used, one line each.
+6. **Not done, not sure.** What is unfinished, untested, or could break.
+7. **Your move.** What the user has to do, if anything. Then one thing they
+   can try to see it with their own eyes: a file to open, a command to
+   run, a button to press.
+
+Keep the whole answer to about one screen, around 250 words. End with one
+line naming the parts they can ask you to open up ("Ask for more on: the
+sync, the save file, the tests").
+
+## How to say it
+
+- **Effect first, then how.** What changes for the person, then the
+  mechanism behind it.
+- **One idea per sentence.** Short sentences. Short bullets.
+- **No jargon.** If a technical word must appear, explain it right there
+  in a few words. The test: would a first-year student have to google it?
+- **Use this project's real things.** Real file names, real screen names,
+  real numbers. Not a generic example.
+- **One everyday comparison** when a thing is abstract, and only if it
+  truly fits.
+- **No labels the user never saw.** Your own nicknames, branch names,
+  ticket numbers, step codes like "W7", notes like "(my own finding)".
+- **A file or function name needs its job beside it:**
+  "`sync.ts` (the file that fetches your courses)".
+- **Show before you tell.** If a screen changed, show it before and after.
+  If parts talk to each other, draw the arrows.
+- **Be honest.** Untested is not done. "I think" is not "I checked".
+- **Answer in the user's language.** Indonesian in, Indonesian out.
+- **No lecture.** No "Great question", no quiz, no history of computing.
+
+BAD
+
+> ❌ Refactored the sync engine to use a debounced queue with exponential backoff, and memoized the selector to avoid re-renders.
+
+GOOD
+
+> ✅ The app used to ask the server for new data on every letter you typed. Now it waits until you stop typing, then asks once. If the server is busy, it waits longer before each new try (1 second, then 2, then 4), so it doesn't pile on.
+
+A decision:
+
+BAD
+
+> ❌ Went with SQLite over Postgres for simplicity.
+
+GOOD
+
+> ✅ **Your data is saved in one file on your computer.** The other choice was a database server: a separate program that stores data, which the app talks to over the network. I picked the file because this app has one user on one machine, and a file needs no setup. The cost: two computers can't share it. If you ever want sync, this is the part we would change.
+
+## Sizes
+
+- **Default:** the short version above, in the chat.
+- **"More on \<part\>":** open up that one part, one level deeper, with
+  the same rules.
+- **The whole app:** start with a map. The four to seven main parts, what
+  each one is for, and how one action travels through them. Then let the
+  user pick a part.
+- **Several PRs before a merge:** one short block per PR. What it changes
+  for the person using the app, the risk, and what to check.
+- **"In HTML", or it needs pictures:** build a page in the same order,
+  with the screenshots in it. In T3 Code, `html_preview` then
+  `html_render`. In Claude Code, an HTML file or an Artifact.
+
+## Before you send
+
+Read it once as the student:
+
+- Is there a word they would have to look up?
+- Is there a sentence that only makes sense if you were in the thread?
+- Is there a decision without a why?
+
+Fix those, then send.

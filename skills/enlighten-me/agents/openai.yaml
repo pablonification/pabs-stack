@@ -1,0 +1,4 @@
+interface:
+  display_name: "Enlighten Me"
+  short_description: "Explain the work and its decisions in plain words"
+  default_prompt: "Use $enlighten-me to tell me what you did so far and why, in words a student can follow."
