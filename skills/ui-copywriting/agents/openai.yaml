@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Copywriting"
+  short_description: "Short, human on-screen text in English and Indonesian"
+  default_prompt: "Use $ui-copywriting to review the words on this screen. Cut what is too long or sounds machine-written."

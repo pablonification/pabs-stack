@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""copy-lint: find UI strings that read as machine-written or too long.
+
+  copy-lint <file-or-folder>... [--strict] [--max-words 20]
+
+Point it at the files that hold on-screen text: a string catalog
+(strings.ts, en.json, id.json, strings.xml, Localizable.strings, app_en.arb)
+or a folder of them. It reads every quoted string and every XML text node,
+one line at a time, and prints one line per problem:
+
+  path:line: error|warn [rule] message: "the string"
+
+Errors (exit 1)
+  em-dash       an em dash in a string
+  semicolon     a semicolon joining two clauses
+  exclamation   an exclamation mark
+
+Warnings (exit 1 only with --strict)
+  filler        a filler or hype word, English or Indonesian
+  polite        please, oops, we, mohon, silakan, ups, kami, Anda
+  setup-colon   a colon that sets up a point instead of labeling a value
+  success       "successfully" / "berhasil" beside a verb that already says it
+  sure          "Are you sure…" / "Apakah Anda yakin…"
+  long          a sentence over --max-words words
+  fragment-dot  a short fragment that ends in a full stop
+
+It pattern-matches. Every line is a lead to check, not a verdict. A string
+that is data and not words (an em dash in a character table) can be written
+as an escape (\\u2014) to pass. Code comments are skipped.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+EXTENSIONS = {
+    ".ts", ".tsx", ".js", ".jsx", ".mjs", ".json", ".arb", ".xml", ".strings",
+    ".yaml", ".yml", ".po", ".swift", ".kt", ".dart", ".vue", ".svelte",
+}
+SKIP_DIRS = {"node_modules", ".git", "dist", "build", "out", ".next", "coverage", "Pods", ".expo"}
+
+QUOTED = re.compile(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'|`((?:[^`\\\n]|\\.)*)`')
+XML_TEXT = re.compile(r">([^<>{}]+)<")
+ENTITY = re.compile(r"&#?\w+;")
+PLACEHOLDER = re.compile(r"\{[^{}]*\}|%\d*\$?[sd@]|\$\{[^}]*\}")
+
+FILLER = (
+    "seamless", "seamlessly", "effortless", "effortlessly", "simply", "easily", "powerful",
+    "robust", "supercharge", "elevate", "unlock", "leverage", "streamline", "delve",
+    "rest assured", "don't worry", "all set", "it's important to note", "please note",
+    "dengan mudah", "dengan cepat", "nikmati", "kemudahan", "jangan khawatir", "tenang saja",
+    "perlu diingat", "sebagai informasi", "selamat datang kembali",
+)
+POLITE = ("please", "oops", "whoops", "mohon", "silakan", "silahkan", "harap", "ups", "waduh", "anda", "kami")
+POLITE_CASED = ("We", "we", "Our", "our")
+SUCCESS = re.compile(r"\bsuccessfully\b|\bberhasil\s+(?:di|me|ter)\w+", re.IGNORECASE)
+SURE = re.compile(r"\b(are you sure|apakah (anda|kamu) yakin)\b", re.IGNORECASE)
+SEMICOLON = re.compile(r"[A-Za-z0-9)}\"'’]\s?;\s+[A-Za-z{]")
+# "Good news: we fixed it" sets up a point. "Advisor: {name}" labels a value.
+SETUP_COLON = re.compile(
+    r"(?:^|[.?]\s+)(?:good news|bad news|note|heads up|important|reminder|tip|pro tip|fyi|in short|"
+    r"the result|here's the thing|kabar baik|catatan|penting|perlu diingat|ingat|tips|info|"
+    r"singkatnya|intinya|sudah aman|tidak wajib)\s*:\s+\S"
+    r"|^(?:\S+\s+){3,}\S+:\s+[a-z]\S*\s+(?:\S+\s+){2,}\S+",
+    re.IGNORECASE,
+)
+SENTENCE_END = re.compile(r"(?<=[.?])\s+")
+
+
+def words(text: str) -> list[str]:
+    return [w for w in PLACEHOLDER.sub("x", text).split() if re.search(r"\w", w)]
+
+
+def is_prose(text: str) -> bool:
+    """A string a person reads, not a path, class list, key, or snippet of code."""
+    stripped = text.strip()
+    if len(stripped) < 2 or not re.search(r"[A-Za-z]", stripped):
+        return False
+    if " " not in stripped:
+        return bool(re.fullmatch(r"[A-Z][a-z]+[.!?]?|[A-Za-z]+!", stripped))
+    if re.search(r"[=<>]|\bimport\b|\bfrom\b ['\"]|^\s*[.#@/]|://|\w\(\)|=>|\bvar\(", stripped):
+        return False
+    tokens = stripped.split()
+    code_like = sum(bool(re.search(r"[-_:/\[\]]", t)) and not PLACEHOLDER.search(t) and ":" != t[-1:] for t in tokens)
+    return code_like <= len(tokens) / 2
+
+
+def check(text: str, max_words: int) -> list[tuple[str, str, str]]:
+    found: list[tuple[str, str, str]] = []
+    clean = ENTITY.sub(" ", text)
+    lowered = clean.lower()
+    if "—" in text:
+        found.append(("error", "em-dash", "rewrite the sentence, or use a full stop or a comma"))
+    if SEMICOLON.search(clean):
+        found.append(("error", "semicolon", "write two sentences, or a comma and a joining word"))
+    if re.search(r"[A-Za-z]!", clean):
+        found.append(("error", "exclamation", "end it with a full stop, or nothing"))
+    for phrase in FILLER:
+        if re.search(rf"\b{re.escape(phrase)}\b", lowered):
+            found.append(("warn", "filler", f'cut "{phrase}"'))
+    for word in POLITE:
+        if re.search(rf"\b{re.escape(word)}\b", lowered):
+            found.append(("warn", "polite", f'drop "{word}": start with the fact or the verb'))
+    for word in POLITE_CASED:
+        if re.search(rf"\b{word}\b", clean) and re.search(r"\b(we|our)\b\s+[a-z]", lowered):
+            found.append(("warn", "polite", f'"{word}": name the app, or use the verb alone'))
+            break
+    if SUCCESS.search(clean):
+        found.append(("warn", "success", 'the past tense already says it: "Saved", "Tersimpan"'))
+    if SURE.search(clean):
+        found.append(("warn", "sure", 'ask with the action itself: "Delete 3 files?"'))
+    if SETUP_COLON.search(clean):
+        found.append(("warn", "setup-colon", "a colon labels a value or starts a list, it does not set up a point"))
+    for sentence in SENTENCE_END.split(clean):
+        count = len(words(sentence))
+        if count > max_words:
+            found.append(("warn", "long", f"{count} words in one sentence: split it or cut it"))
+            break
+    total = len(words(clean))
+    if clean.rstrip().endswith(".") and not clean.rstrip().endswith("...") and total <= 2 and clean.count(".") == 1:
+        found.append(("warn", "fragment-dot", "a button, title, or fragment takes no full stop"))
+    return found
+
+
+def strings_in(line: str, suffix: str) -> list[str]:
+    stripped = line.lstrip()
+    if suffix != ".json" and stripped.startswith(("//", "/*", "*", "#")):
+        return []
+    found = [next(g for g in match.groups() if g is not None) for match in QUOTED.finditer(line)]
+    if suffix in (".xml", ".vue", ".svelte", ".tsx", ".jsx"):
+        found += [m.group(1) for m in XML_TEXT.finditer(line)]
+    return found
+
+
+def files(paths: list[str]) -> list[Path]:
+    result: list[Path] = []
+    for raw in paths:
+        path = Path(raw)
+        if path.is_file():
+            result.append(path)
+        elif path.is_dir():
+            for child in sorted(path.rglob("*")):
+                if child.is_file() and child.suffix in EXTENSIONS and not SKIP_DIRS.intersection(child.parts):
+                    result.append(child)
+        else:
+            print(f"copy-lint: no such file or folder: {raw}", file=sys.stderr)
+            sys.exit(2)
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="copy-lint", description="Find UI strings that read as machine-written or too long.")
+    parser.add_argument("paths", nargs="+", help="string files or folders")
+    parser.add_argument("--strict", action="store_true", help="warnings also fail")
+    parser.add_argument("--max-words", type=int, default=20, help="longest sentence allowed (default 20)")
+    args = parser.parse_args()
+
+    errors = warnings = 0
+    for path in files(args.paths):
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        for number, line in enumerate(lines, 1):
+            for text in strings_in(line, path.suffix):
+                if not is_prose(text):
+                    continue
+                for level, rule, message in check(text, args.max_words):
+                    errors += level == "error"
+                    warnings += level == "warn"
+                    shown = text if len(text) <= 90 else text[:87] + "..."
+                    print(f'{path}:{number}: {level} [{rule}] {message}: "{shown}"')
+    print(f"copy-lint: {errors} errors, {warnings} warnings", file=sys.stderr)
+    sys.exit(1 if errors or (args.strict and warnings) else 0)
+
+
+if __name__ == "__main__":
+    main()
