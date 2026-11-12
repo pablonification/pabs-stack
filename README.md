@@ -57,7 +57,8 @@ Some skills call others. Install the ones they need too:
 - `sol-loop` became `review-loop`. The reviewer is Claude Fable 5.2 on high
   effort. Rounds are spread over every Claude account on the machine. If
   Fable hits its usage limit, Claude Opus 5.5 on high effort takes over.
-- `council` is gone.
+- `council` is gone. It needs models from three providers, and I only have
+  a Claude Code subscription lol.
 - `babysit-pr` finishes on a repo with no review bot, and on a repo with no
   CI. The first half is Dhruv Arora's fix from
   [tstack#16](https://github.com/t3dotgg/tstack/pull/16).
