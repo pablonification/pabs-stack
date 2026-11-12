@@ -3,7 +3,7 @@
 #
 #   ./install.sh                      link into ~/.claude/skills
 #   ./install.sh ~/.codex/skills      link into another folder (one or more)
-#   ./install.sh --all                every ~/.claude*/skills folder that exists, and ~/.codex/skills
+#   ./install.sh --all                every ~/.claude*/skills folder and ~/.codex/skills, where they exist
 #   ./install.sh --force [...]        replace a skill that is already there
 #
 # A skill that is already there and is not a link to this repo is left alone.
