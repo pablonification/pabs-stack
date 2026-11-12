@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hill Climb"
+  short_description: "Write the goal and prompt for a long unattended run"
+  default_prompt: "Use $hill-climb to write the goal and prompt for this run. I will start it in a new thread and leave."
