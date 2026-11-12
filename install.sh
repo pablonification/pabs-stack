@@ -50,7 +50,15 @@ for target in "${targets[@]}"; do
         continue
       fi
       mkdir -p "$target/.trash"
-      mv "$dest" "$target/.trash/$name-$stamp"
+      if [ -L "$dest" ]; then
+        # Remake the link with a full path, so it still works from inside .trash.
+        link="$(readlink "$dest")"
+        case "$link" in /*) ;; *) link="$(cd "$target" && pwd -P)/$link" ;; esac
+        ln -s "$link" "$target/.trash/$name-$stamp"
+        rm "$dest"
+      else
+        mv "$dest" "$target/.trash/$name-$stamp"
+      fi
       echo "  moved    $name to .trash/$name-$stamp"
     fi
     ln -s "$skill" "$dest"
