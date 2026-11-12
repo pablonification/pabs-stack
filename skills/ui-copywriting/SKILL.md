@@ -37,9 +37,9 @@ way the product writes it ("Edunex", not "EduNex").
    look at the string on the real screen, at the narrowest width, in every
    language the app ships.
 
-Done when the lint is clean, nothing is clipped or wraps badly on screen,
-and each string still says every number, date, and condition it said
-before.
+Done when the lint has no errors and each warning is fixed or checked,
+nothing is clipped or wraps badly on screen, and each string still says
+every number, date, and condition it said before.
 
 ## Length budget
 

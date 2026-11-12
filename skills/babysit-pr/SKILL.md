@@ -50,15 +50,19 @@ met or the PR merges, 1 when it needs you (a required check failed, conflicts,
 unresolved threads, PR closed), and 2 on bad input.
 
 - `ready` (default): required checks green, Greptile or Macroscope reviewed the
-  head, and no unresolved threads. Use this to babysit. If neither bot has ever
-  touched the PR, `ready` stops waiting for one and finishes on green checks
-  and no unresolved threads.
+  head, and no unresolved threads. Use this to babysit. If neither bot has
+  touched the PR two minutes after the watcher first saw the head, `ready`
+  stops waiting for one and finishes on green checks and no unresolved
+  threads.
 - `green`: required checks only. Use it when you only care about checks, not
   review bots.
 - `any-change`: exit on the first event.
 
 A head that still has no check at all after two minutes counts as green, so a
 repo without CI finishes too. The exit line says `no CI checks on this PR`.
+This assumes checks show up fast. If the repo's CI posts its first status
+later than that, mark those checks as required on the base branch: `pr-wait`
+always waits for required checks.
 
 In Claude Code, run it with the Monitor tool (`timeout_ms: 3600000`), so each
 line wakes you. Without a monitor, run it as one long command. It ends on its
@@ -114,6 +118,8 @@ review that will never come, and do not ask the user to install a bot.
   Macroscope on this PR` on its exit line.
 - In T3 Code, the wake for "required checks pass" is your signal. No bot
   review is not a blocker.
+- In T3 Code with no bot and no checks, nothing may ever wake you. Do not
+  watch and wait. Check the merge gate yourself now.
 - No bot means nobody else reads the diff. If `review-loop` has not covered
   the PR's current head, run it before you call the PR ready, and say in your
   report that it was the only review.

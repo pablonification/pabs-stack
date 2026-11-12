@@ -49,7 +49,7 @@ PLACEHOLDER = re.compile(r"\{[^{}]*\}|%\d*\$?[sd@]|\$\{[^}]*\}")
 
 FILLER = (
     "seamless", "seamlessly", "effortless", "effortlessly", "simply", "easily", "powerful",
-    "robust", "supercharge", "elevate", "unlock", "leverage", "streamline", "delve",
+    "robust", "supercharge", "elevate", "leverage", "streamline", "delve",
     "rest assured", "don't worry", "all set", "it's important to note", "please note",
     "dengan mudah", "dengan cepat", "nikmati", "kemudahan", "jangan khawatir", "tenang saja",
     "perlu diingat", "sebagai informasi", "selamat datang kembali",
@@ -96,13 +96,13 @@ def check(text: str, max_words: int) -> list[tuple[str, str, str]]:
         found.append(("error", "em-dash", "rewrite the sentence, or use a full stop or a comma"))
     if SEMICOLON.search(clean):
         found.append(("error", "semicolon", "write two sentences, or a comma and a joining word"))
-    if re.search(r"[A-Za-z]!", clean):
+    if re.search(r"[\w})\]%]!", clean):
         found.append(("error", "exclamation", "end it with a full stop, or nothing"))
     for phrase in FILLER:
         if re.search(rf"\b{re.escape(phrase)}\b", lowered):
             found.append(("warn", "filler", f'cut "{phrase}"'))
     for word in POLITE:
-        if re.search(rf"\b{re.escape(word)}\b", lowered):
+        if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", lowered):
             found.append(("warn", "polite", f'drop "{word}": start with the fact or the verb'))
     for word in POLITE_CASED:
         if re.search(rf"\b{word}\b", clean) and re.search(r"\b(we|our)\b\s+[a-z]", lowered):

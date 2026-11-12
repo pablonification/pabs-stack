@@ -113,7 +113,7 @@ catatan ini?".
 | Tanpa SIX, belum pasti ini dihitung: catat saja untuk berjaga-jaga. | Tanpa SIX, belum pasti ini dihitung. Catat saja untuk berjaga-jaga. |
 | Kamu mengoreksi {list}; SIX masih mencatatnya belum diambil. | Kamu mengoreksi {list}, tapi SIX masih mencatatnya belum diambil. |
 | Tidak wajib: kehadiran {course} dihitung di SIX. | Tidak wajib, karena kehadiran {course} dihitung di SIX. |
-| Tersimpan otomatis hanya di komputer ini | Disimpan di komputer ini |
+| Tersimpan otomatis hanya di komputer ini | Hanya disimpan di komputer ini |
 | UTS PL3032, minggu UTS 12–16 Okt | UTS PL3032, masa UTS 12–16 Okt |
 | IPK — | IPK - |
 | IPK maksimal | IPK tertinggi yang mungkin |

@@ -49,7 +49,7 @@ RULES: dict[str, tuple[str, str]] = {
         "Purple and indigo are the default generated palette. Was this colour chosen?",
     ),
     "blur-glass": (
-        r"backdrop-blur|backdrop-filter|BlurView|\bglass(morphism)?\b|\.ultraThinMaterial|blur-(2xl|3xl)",
+        r"backdrop-blur|backdrop-filter|BlurView|\bglass(morphism)?\b|blur-(2xl|3xl)",
         "Blur and glass read as a template and cost frames.",
     ),
     "glow": (
@@ -65,8 +65,8 @@ RULES: dict[str, tuple[str, str]] = {
         "One big radius on everything is the default card. Size the corner by what it belongs to.",
     ),
     "hand-typed": (
-        r"\b(text|rounded(-[a-z]{1,2})?|z)-\[\d|\bduration-\d",
-        "A hand-typed size, corner, layer, or duration. Use the project's named scale.",
+        r"\b(text|rounded(-[a-z]{1,2})?|z)-\[\d",
+        "A hand-typed size, corner, or layer. Use the project's named scale.",
     ),
     "spaced-caps": (
         r"uppercase[^\n\"'`]*tracking-|tracking-[^\n\"'`]*uppercase|text-transform:\s*uppercase|textTransform:\s*['\"]uppercase",
@@ -114,7 +114,7 @@ RULES: dict[str, tuple[str, str]] = {
         "Inter and Poppins are the fonts nobody picked. The system font, or one chosen on purpose.",
     ),
     "browser-dialog": (
-        r"\b(window\.)?(alert|confirm|prompt)\((?!\))",
+        r"(?<![.\w])(window\.)?(alert|confirm|prompt)\((?!\))",
         "A browser dialog in a product. Use undo, an inline message, or a designed dialog.",
     ),
     "slop-copy": (

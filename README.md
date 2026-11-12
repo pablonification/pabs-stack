@@ -48,6 +48,7 @@ Some skills call others. Install the ones they need too:
 - `full-stop` uses `full-send`.
 - `takeover` uses `modernize`, `file-pr`, `babysit-pr`, and `leaving-pr-comments`.
 - `file-pr`, `babysit-pr`, and `modernize` use `leaving-pr-comments`.
+- `babysit-pr` uses `review-loop` when the repo has no review bot.
 - `eliminate-slop-ui` uses `ui-copywriting`, `desktop-app-design` or
   `mobile-app-design`, and the judges in `hill-climb`.
 
@@ -70,7 +71,7 @@ git clone https://github.com/pablonification/pabs-stack
 cd pabs-stack
 ./install.sh                    # links every skill into ~/.claude/skills
 ./install.sh ~/.codex/skills    # Codex
-./install.sh --all              # every Claude account on this machine, and Codex
+./install.sh --all              # every ~/.claude*/skills folder that exists, and Codex
 ```
 
 The script makes links, so `git pull` updates every skill. It leaves a

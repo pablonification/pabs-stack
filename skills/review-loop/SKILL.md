@@ -85,19 +85,20 @@ not the next target. Do not use `t3_thread_send`, `create_threads`, or
 
 ### When Fable hits its limit
 
-A child that fails with a usage limit or rate limit has not reviewed
-anything. It is not approval, and the round does not count.
+A child that fails because the account's Fable usage limit is used up has
+not reviewed anything. It is not approval, and the round does not count.
 
-1. Send the same round to the next account, still on Fable 5.2. That
-   account rests for the remainder of this loop.
+1. Send the same round to the next account, still on Fable 5.2. The
+   limited account rests for the remainder of this loop.
 2. When every account has hit the Fable limit, run the round on Claude
    Opus 5.5 with `effort: "high"`. Take turns over the accounts the same
    way.
 3. When Opus is limited everywhere too, stop and report the blocker with
    the ledger. Do not use a smaller model or another provider.
 
-Any other failure (timeout, crash, no reply) is not a limit. Cancel, verify
-the stop, and restart the round on the same model with the ledger.
+Any other failure is not a limit: a timeout, a crash, no reply, a brief
+rate limit, an overloaded server. Cancel, verify the stop, and restart the
+round on the same model with the ledger.
 
 ### Outside T3 Code
 
@@ -113,7 +114,7 @@ the stop, and restart the round on the same model with the ledger.
 
 Do not edit scoped files while review runs. Wait for the notice. Do not
 poll or start a second reviewer. Timeout, error, or no reply is not
-approval.
+approval. A reply with no VERDICT line is not a review.
 
 Round 1 brief (the reviewer gets no history):
 

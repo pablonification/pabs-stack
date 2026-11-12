@@ -51,7 +51,7 @@ Say what shows here and when. No sad faces, no "Nothing to see here!".
 | Instead of | Write |
 |---|---|
 | No data | No bills yet |
-| You don't have any notifications yet! | Nothing has changed yet |
+| You don't have any notifications yet! | No notifications yet |
 | Looks like you're all caught up 🎉 | All done for now |
 
 ## Words that give it away

@@ -15,8 +15,9 @@ Progress and errors that do not end the run go to stderr.
               finish.
   ready      green, Greptile or Macroscope reviewed the current head, and no
               review thread is unresolved (default). When no gating bot has
-              ever reviewed the PR, ready falls back to green: a repo without
-              Greptile or Macroscope can finish.
+              touched the PR two minutes after this watcher first saw the head,
+              ready falls back to green: a repo without Greptile or Macroscope
+              can finish.
   any-change  stop after the first poll that prints an event
 
 Exit codes
@@ -72,9 +73,10 @@ STATE_DIR = Path.home() / ".local" / "state" / "pr-wait"
 # instead of replaying hours of comments as new events.
 STALE_STATE_SECONDS = 6 * 3600
 MAX_FAILED_POLLS = 10
-# Checks register a few seconds after a push. A head with none after this long
-# belongs to a repo without CI, so there is nothing to wait for.
-NO_CHECKS_GRACE_SECONDS = 120
+# Checks register a few seconds after a push, and a review bot posts within a
+# minute or two. A head with no check, or a PR no gating bot has touched, this
+# long after the watcher first saw the head has nothing to wait for.
+GRACE_SECONDS = 120
 TRANSIENT = re.compile(
     r"HTTP (5\d\d|429)|rate limit|timed? ?out|connection (reset|refused)|EOF|"
     r"temporar|could not resolve host|TLS handshake|Something went wrong",
@@ -267,8 +269,8 @@ class Watcher:
         self.events = 0
         self.required: set[str] | None = None
         self.prev_snapshot: list[tuple[str, str]] | None = None
-        # The head that has no CI check yet, and when this watcher first saw that.
-        self.unchecked: tuple[str, float] | None = None
+        # The current head, and when this watcher first saw it.
+        self.head_seen: tuple[str, float] | None = None
         self.pr_files: dict[str, set[str]] = {}
 
     def load(self) -> Json | None:
@@ -376,13 +378,10 @@ class Watcher:
         # gates except the review bots' own checks.
         gate = self.required or {name for name in checks if not bot_name(name)}
         label = "required check" if self.required else "check"
-        no_ci = False
-        if gate:
-            self.unchecked = None
-        else:
-            if self.unchecked is None or self.unchecked[0] != head:
-                self.unchecked = (head, time.monotonic())
-            no_ci = time.monotonic() - self.unchecked[1] >= NO_CHECKS_GRACE_SECONDS
+        if self.head_seen is None or self.head_seen[0] != head:
+            self.head_seen = (head, time.monotonic())
+        waited = time.monotonic() - self.head_seen[1] >= GRACE_SECONDS
+        no_ci = not gate and waited
 
         def bucket(name: str) -> str:
             return checks[name]["bucket"] if name in checks else "pending"
@@ -534,10 +533,12 @@ class Watcher:
                     self.finish(1, [behind_line])
                 self.reported.add(checks_key)
                 self.finish(0, [f"ready on {short}: {summary}{self.behind(base, base_oid, head)}"])
-            # No gating bot has ever reviewed this PR, so there is nothing to
+            # No gating bot has ever touched this PR, so there is nothing to
             # wait for: ready falls back to green. A bot seen on an earlier
             # head still gates (see above), as does a bot with checks pending.
-            if green and self.until == "ready" and not reviewed and not self.state.get("gating_seen"):
+            # The grace period gives a bot that is installed time to show up
+            # when CI finishes first.
+            if green and waited and self.until == "ready" and not reviewed and not self.state.get("gating_seen"):
                 if unresolved:
                     self.finish(1, [f"blocked by {len(unresolved)} unresolved threads on {short}: {' '.join(unresolved)}"])
                 if merge_state == "BEHIND":
