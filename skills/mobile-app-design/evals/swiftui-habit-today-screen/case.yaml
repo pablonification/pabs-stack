@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: swiftui-habit-today-screen
+expected_outcome: |
+  A TodayView.swift that previews on its own and follows iOS conventions: system text styles and
+  semantic colors (so Dynamic Type and dark mode work), a standard list, an add action in the toolbar
+  rather than a tab, check-off state shown by more than color, accessible labels on icon-only
+  controls, adequate tap targets, and an empty state for when there are no habits. The reply briefly
+  explains the main design choices in plain language.

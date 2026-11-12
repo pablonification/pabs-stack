@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: rn-login-screen-review
+expected_outcome: |
+  A review that names the real problems in plain language (placeholder used as label, low-contrast
+  gray text, tiny tap targets, no keyboard/autofill hints, no show-password option, font scaling
+  disabled, hard-coded top padding, generic errors in alerts, disabled submit with no explanation,
+  shouty all-caps labels) and a fixed LoginScreen.tsx that resolves them while keeping the same
+  behavior.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: compose-onboarding-permissions
+expected_outcome: |
+  A first-launch experience that lets people get to the app quickly (short, skippable onboarding or
+  none), asks for location in context when the person starts recording a run, explains why before the
+  system prompt, keeps the app usable after denial with a route to Settings on retry, and asks for
+  notification permission only after the person has seen value. The Compose code uses MaterialTheme
+  tokens, handles edge-to-edge insets for targetSdk 36, uses 48dp targets, and avoids deceptive
+  patterns. DESIGN.md explains the choices briefly.
