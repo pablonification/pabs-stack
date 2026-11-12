@@ -1,0 +1,4 @@
+interface:
+  display_name: "Eliminate Slop UI"
+  short_description: "Remove the AI-made look and rebuild a UI with intent"
+  default_prompt: "Use $eliminate-slop-ui on this screen. It looks AI-made. Find every tell, then rebuild it around the person using it."

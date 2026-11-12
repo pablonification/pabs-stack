@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""slop-scan: list the lines in a UI's source that match a known AI-made tell.
+
+  slop-scan [folder] [--max 5] [--only rule,rule] [--list]
+
+Reads web, React Native, SwiftUI, Compose, and Flutter source. Prints each
+tell with how many lines matched, why it matters, and the first --max places.
+See tells.md for what to put there instead.
+
+It pattern-matches. Every line is a lead to look at in a picture of the real
+screen, not a verdict. Half the tells never show up in code at all. The exit
+code is always 0, unless the folder is missing (2).
+
+For a desktop app, `desktop-app-design/scripts/ui_audit.py` goes deeper:
+contrast, focus, tokens, and a before/after compare.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+EXTENSIONS = {
+    ".tsx", ".jsx", ".ts", ".js", ".mjs", ".vue", ".svelte", ".astro", ".html",
+    ".css", ".scss", ".less", ".swift", ".kt", ".dart",
+}
+SKIP_DIRS = {
+    "node_modules", ".git", "dist", "build", "out", ".next", ".nuxt", ".svelte-kit", "coverage",
+    "vendor", "Pods", "DerivedData", ".expo", ".turbo", "storybook-static", "__tests__", "test", "tests",
+}
+EMOJI = (
+    "[\U0001F300-\U0001FAFF☀-⛿✨✅❌⭐]"
+)
+
+# name: (pattern, why)
+RULES: dict[str, tuple[str, str]] = {
+    "gradient": (
+        r"bg-(gradient|linear|radial|conic)-|(?<!repeating-)(linear|radial|conic)-gradient\(|LinearGradient|RadialGradient",
+        "Gradients are the house style of generated UI. Keep one only if it carries meaning.",
+    ),
+    "gradient-text": (
+        r"bg-clip-text|background-clip:\s*text|text-transparent",
+        "Gradient text is decoration that hurts reading.",
+    ),
+    "purple": (
+        r"\b(from|via|to|bg|text|border|ring|shadow)-(purple|violet|indigo|fuchsia)-\d{2,3}",
+        "Purple and indigo are the default generated palette. Was this colour chosen?",
+    ),
+    "blur-glass": (
+        r"backdrop-blur|backdrop-filter|BlurView|\bglass(morphism)?\b|\.ultraThinMaterial|blur-(2xl|3xl)",
+        "Blur and glass read as a template and cost frames.",
+    ),
+    "glow": (
+        r"drop-shadow-\[|shadow-\[0_0_|shadow-(\w+)-\d{2,3}/\d+|box-shadow:[^;]*\b0 0 (1\d|[2-9]\d)px",
+        "Glow and coloured shadows carry no information.",
+    ),
+    "card-shadow": (
+        r"\bshadow-(md|lg|xl|2xl)\b|elevation:\s*[4-9]\b",
+        "Shadow means it floats. Cards on the page take a 1 px edge.",
+    ),
+    "big-radius": (
+        r"\brounded(-[trblse]{1,2})?-(2xl|3xl)\b|borderRadius:\s*(2[0-9]|3[0-9])\b",
+        "One big radius on everything is the default card. Size the corner by what it belongs to.",
+    ),
+    "hand-typed": (
+        r"\b(text|rounded(-[a-z]{1,2})?|z)-\[\d|\bduration-\d",
+        "A hand-typed size, corner, layer, or duration. Use the project's named scale.",
+    ),
+    "spaced-caps": (
+        r"uppercase[^\n\"'`]*tracking-|tracking-[^\n\"'`]*uppercase|text-transform:\s*uppercase|textTransform:\s*['\"]uppercase",
+        "Spaced-out capitals are the label style of every template.",
+    ),
+    "left-stripe": (
+        r"\bborder-l-(4|8|\[)|borderLeftWidth:\s*[3-9]\b|border-left:\s*[3-9]px",
+        "A coloured stripe down the left edge is a model's favourite accent.",
+    ),
+    "tinted-chip": (
+        r"bg-\w+-(50|100)\b[^\n]*text-\w+-(500|600|700)\b|rounded-full[^\n]*\bpx-\d[^\n]*\btext-xs\b",
+        "A pale tint with matching text: the pill, badge, or icon square on everything.",
+    ),
+    "stock-icons": (
+        r"from ['\"](lucide-react(-native)?|@heroicons/[^'\"]+|react-feather|feather-icons|@phosphor-icons/[^'\"]+|phosphor-react[^'\"]*)['\"]",
+        "The icon sets every generated app ships with. Was this family chosen for this product?",
+    ),
+    "emoji": (
+        EMOJI,
+        "Emoji standing in for icons or tone. Use a real icon, or nothing.",
+    ),
+    "entrance": (
+        r"\banimate-(fade|slide|rise|enter|arrive|in\b|bounce|ping)|initial=\{\{\s*opacity:\s*0|whileInView|"
+        r"stagger|animation-delay|FadeIn(Up|Down)?\b|entering=\{",
+        "Screens and rows that animate in make people wait. Keep entrances for the first run.",
+    ),
+    "hover-lift": (
+        r"hover:(scale-|-translate-y-|shadow-(lg|xl|2xl))|whileHover=\{\{\s*(scale|y)",
+        "Hover lift is decoration. An instant hover colour is feedback.",
+    ),
+    "transition-all": (
+        r"\btransition-all\b|transition:\s*all\b",
+        "Name the properties. `all` animates layout and stutters.",
+    ),
+    "loop": (
+        r"\banimate-(pulse|bounce|ping)\b|animation:[^;]*infinite|repeat:\s*Infinity|withRepeat\(",
+        "Loops pull the eye. Only loading placeholders and live marks may loop, and they rest off screen.",
+    ),
+    "viewport-height": (
+        r"\b(min-|max-)?h-screen\b|height:\s*100vh",
+        "100vh breaks on phones and in zoomed windows. Use the dynamic unit or a real layout.",
+    ),
+    "default-font": (
+        r"['\"]Inter['\"]|font-family:[^;]*\b(Inter|Poppins)\b|fontFamily:\s*['\"](Inter|Poppins)",
+        "Inter and Poppins are the fonts nobody picked. The system font, or one chosen on purpose.",
+    ),
+    "browser-dialog": (
+        r"\b(window\.)?(alert|confirm|prompt)\((?!\))",
+        "A browser dialog in a product. Use undo, an inline message, or a designed dialog.",
+    ),
+    "slop-copy": (
+        r"Welcome back|Get started|Oops|Something went wrong|Are you sure you want|seamless|—|"
+        r"Selamat datang kembali|Terjadi kesalahan|Apakah Anda yakin",
+        "Copy that reads as machine-written. Run ui-copywriting.",
+    ),
+}
+
+
+def scan(root: Path, only: set[str] | None) -> dict[str, list[tuple[Path, int, str]]]:
+    compiled = {name: re.compile(pattern) for name, (pattern, _) in RULES.items() if not only or name in only}
+    hits: dict[str, list[tuple[Path, int, str]]] = {name: [] for name in compiled}
+    paths = [root] if root.is_file() else sorted(root.rglob("*"))
+    for path in paths:
+        if not path.is_file() or path.suffix not in EXTENSIONS:
+            continue
+        if SKIP_DIRS.intersection(path.relative_to(root).parts if root.is_dir() else ()):
+            continue
+        if re.search(r"\.(test|spec|stories|d)\.[a-z]+$", path.name):
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        for number, line in enumerate(lines, 1):
+            if len(line) > 2000:  # minified or generated
+                continue
+            stripped = line.strip()
+            if stripped.startswith(("//", "/*", "*", "<!--")):
+                continue
+            for name, pattern in compiled.items():
+                if pattern.search(line):
+                    hits[name].append((path, number, stripped))
+    return hits
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="slop-scan", description="List source lines that match a known AI-made UI tell.")
+    parser.add_argument("folder", nargs="?", default=".", help="source folder or file (default: current folder)")
+    parser.add_argument("--max", type=int, default=5, help="places shown per tell (default 5, 0 for all)")
+    parser.add_argument("--only", help="comma-separated tell names")
+    parser.add_argument("--list", action="store_true", help="print the tell names and exit")
+    args = parser.parse_args()
+
+    if args.list:
+        for name, (_, why) in RULES.items():
+            print(f"{name}: {why}")
+        return
+    root = Path(args.folder)
+    if not root.exists():
+        print(f"slop-scan: no such file or folder: {args.folder}", file=sys.stderr)
+        sys.exit(2)
+    only = {name.strip() for name in args.only.split(",")} if args.only else None
+    unknown = (only or set()) - set(RULES)
+    if unknown:
+        print(f"slop-scan: unknown tell: {', '.join(sorted(unknown))}. See --list.", file=sys.stderr)
+        sys.exit(2)
+
+    hits = scan(root, only)
+    found = {name: places for name, places in hits.items() if places}
+    for name, places in sorted(found.items(), key=lambda item: -len(item[1])):
+        print(f"\n{name} · {len(places)} line{'' if len(places) == 1 else 's'}")
+        print(f"  {RULES[name][1]}")
+        shown = places if args.max == 0 else places[: args.max]
+        for path, number, text in shown:
+            where = path.relative_to(root) if root.is_dir() else path
+            print(f"  {where}:{number}: {text[:110]}")
+        if len(places) > len(shown):
+            print(f"  … and {len(places) - len(shown)} more")
+    total = sum(len(places) for places in found.values())
+    clean = [name for name in hits if name not in found]
+    print(f"\nslop-scan: {total} lines across {len(found)} tells. Nothing found for: {', '.join(clean) or 'none'}.")
+    print("Each line is a lead. Look at it in a picture of the real screen before you change it.")
+
+
+if __name__ == "__main__":
+    main()
