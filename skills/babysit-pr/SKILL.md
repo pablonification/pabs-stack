@@ -6,7 +6,8 @@ description: Monitor a pull request through review and CI. Use when the user ask
 # Babysit PR
 
 Many repos have AI review bots. They're helpful, even if they are not always
-right.
+right. A repo with no review bot, or no CI at all, works too: see "No review
+bot".
 
 ## Waiting
 
@@ -22,7 +23,7 @@ a check fails, the required checks pass, someone comments or reviews, or the
 branch conflicts.
 
 - **Only the thread that owns the PR watches it.** If you are a delegated
-  child task (a reviewer, a Sol round, any `delegate_task` child), never call
+  child task (a reviewer, a `review-loop` round, any `delegate_task` child), never call
   `watch_pull_request`. The parent owns the PR. Do not watch PRs you are not
   working on.
 - **A wake is news, not a merge decision.** Check the merge gate yourself.
@@ -49,11 +50,15 @@ met or the PR merges, 1 when it needs you (a required check failed, conflicts,
 unresolved threads, PR closed), and 2 on bad input.
 
 - `ready` (default): required checks green, Greptile or Macroscope reviewed the
-  head — or no gating bot has ever reviewed the PR — and no unresolved threads.
-  Use this to babysit.
+  head, and no unresolved threads. Use this to babysit. If neither bot has ever
+  touched the PR, `ready` stops waiting for one and finishes on green checks
+  and no unresolved threads.
 - `green`: required checks only. Use it when you only care about checks, not
   review bots.
 - `any-change`: exit on the first event.
+
+A head that still has no check at all after two minutes counts as green, so a
+repo without CI finishes too. The exit line says `no CI checks on this PR`.
 
 In Claude Code, run it with the Monitor tool (`timeout_ms: 3600000`), so each
 line wakes you. Without a monitor, run it as one long command. It ends on its
@@ -99,6 +104,22 @@ Decline the rest with a written reason, and list them as follow-ups:
 unneeded tests, guards for edge cases that do not matter, extra integration
 or compatibility, and small performance costs. Prefer the fix that deletes or
 narrows code.
+
+## No review bot
+
+Some repos have no Greptile, Macroscope, or CodeRabbit. Do not wait for a
+review that will never come, and do not ask the user to install a bot.
+
+- `pr-wait --until ready` already handles it. It says `no Greptile or
+  Macroscope on this PR` on its exit line.
+- In T3 Code, the wake for "required checks pass" is your signal. No bot
+  review is not a blocker.
+- No bot means nobody else reads the diff. If `review-loop` has not covered
+  the PR's current head, run it before you call the PR ready, and say in your
+  report that it was the only review.
+- Human reviews and comments still count. Handle them as in "Reviews".
+- No CI either: run the repo's own checks (typecheck, lint, tests) yourself on
+  the final head, and put the results in your report.
 
 ## Base branch and merging
 

@@ -10,7 +10,9 @@ Progress and errors that do not end the run go to stderr.
 
 --until
   green       required checks passed on the current head (every CI check when
-              the base branch requires none)
+              the base branch requires none). A head that still has no check at
+              all after two minutes counts as green: a repo without CI can
+              finish.
   ready      green, Greptile or Macroscope reviewed the current head, and no
               review thread is unresolved (default). When no gating bot has
               ever reviewed the PR, ready falls back to green: a repo without
@@ -70,6 +72,9 @@ STATE_DIR = Path.home() / ".local" / "state" / "pr-wait"
 # instead of replaying hours of comments as new events.
 STALE_STATE_SECONDS = 6 * 3600
 MAX_FAILED_POLLS = 10
+# Checks register a few seconds after a push. A head with none after this long
+# belongs to a repo without CI, so there is nothing to wait for.
+NO_CHECKS_GRACE_SECONDS = 120
 TRANSIENT = re.compile(
     r"HTTP (5\d\d|429)|rate limit|timed? ?out|connection (reset|refused)|EOF|"
     r"temporar|could not resolve host|TLS handshake|Something went wrong",
@@ -262,6 +267,8 @@ class Watcher:
         self.events = 0
         self.required: set[str] | None = None
         self.prev_snapshot: list[tuple[str, str]] | None = None
+        # The head that has no CI check yet, and when this watcher first saw that.
+        self.unchecked: tuple[str, float] | None = None
         self.pr_files: dict[str, set[str]] = {}
 
     def load(self) -> Json | None:
@@ -369,6 +376,13 @@ class Watcher:
         # gates except the review bots' own checks.
         gate = self.required or {name for name in checks if not bot_name(name)}
         label = "required check" if self.required else "check"
+        no_ci = False
+        if gate:
+            self.unchecked = None
+        else:
+            if self.unchecked is None or self.unchecked[0] != head:
+                self.unchecked = (head, time.monotonic())
+            no_ci = time.monotonic() - self.unchecked[1] >= NO_CHECKS_GRACE_SECONDS
 
         def bucket(name: str) -> str:
             return checks[name]["bucket"] if name in checks else "pending"
@@ -380,7 +394,7 @@ class Watcher:
                 fail_lines.append(f"{label} failed: {name} {link}")
                 self.emit(f"fail:{head}:{name}:{link}", fail_lines[-1])
         watched = {name: c for name, c in checks.items() if bot_name(name) not in ADVISORY_BOTS}
-        gate_done = bool(gate) and all(bucket(n) != "pending" for n in gate)
+        gate_done = no_ci or (bool(gate) and all(bucket(n) != "pending" for n in gate))
         all_done = gate_done and all(c["bucket"] != "pending" for c in watched.values())
         # Checks appear a few seconds after a push. Two identical polls in a row
         # guard against calling a half-registered set of checks finished.
@@ -490,6 +504,7 @@ class Watcher:
         parts = [
             ", ".join(f"{n} {b}" for b, n in sorted(counts.items()))
             + (f" ({', '.join(failed_names)})" if failed_names else ""),
+            "no CI checks on this PR" if no_ci else "",
             f"required {sum(bucket(n) in ('pass', 'skipping') for n in self.required)}/{len(self.required)} green"
             if self.required
             else "",
