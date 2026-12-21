@@ -1,0 +1,17 @@
+// Copy this file to wrangler.jsonc and fill in the three values.
+// wrangler.jsonc is not kept in git: it names your own Cloudflare setup.
+{
+  "name": "pabs-pages",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // No preview addresses. One address, one lock.
+  "preview_urls": false,
+  "kv_namespaces": [{ "binding": "PAGES", "id": "YOUR-KV-NAMESPACE-ID" }],
+  "vars": {
+    // Your Zero Trust team address, without a slash at the end.
+    "TEAM_DOMAIN": "https://YOUR-TEAM.cloudflareaccess.com",
+    // The "Application Audience (AUD) Tag" of the Access application.
+    "POLICY_AUD": "YOUR-AUD-TAG"
+  }
+}

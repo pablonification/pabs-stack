@@ -117,7 +117,9 @@ Ask only when you cannot continue alone:
 - Another PR makes this one obsolete.
 
 Decide everything else yourself with sensible defaults, and list those decisions
-in the report.
+in the report. A hard-to-undo decision is not a reason to ask. Take the option
+that is easiest to undo, and record it in the commit and the PR as the
+`your-call` skill says, marked as chosen by the agent.
 
 If no question tool is available, or the tool returns no answer, take the safe
 path: leave the PR open and unmerged, and start your final message with the

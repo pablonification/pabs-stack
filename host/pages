@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Put a page on the page host, or read the answers typed into it.
+#
+#   pages publish <name> <file.html>   upload the page, print its link
+#   pages answers <name>               print the saved answers, as JSON
+#   pages list                         print the names of all pages
+#   pages remove <name>                take the page and its answers down
+#
+# It reads two files that setup writes, outside any repo:
+#   ~/.pabs-host/config   ACCOUNT_ID, KV_ID and BASE_URL
+#   ~/.pabs-host/token    a Cloudflare API token that may edit Workers KV
+set -euo pipefail
+
+DIR="${PABS_HOST_DIR:-$HOME/.pabs-host}"
+if [ ! -f "$DIR/config" ] || [ ! -f "$DIR/token" ]; then
+  echo "The page host is not set up on this machine. See host/README.md." >&2
+  exit 2
+fi
+# shellcheck disable=SC1091
+. "$DIR/config"
+API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/storage/kv/namespaces/$KV_ID"
+
+# The token goes to curl on its input, not on its command line, so it
+# never shows up in the list of running programs.
+call() {
+  printf 'header = "Authorization: Bearer %s"\n' "$(tr -d '\r\n' < "$DIR/token")" |
+    curl --fail-with-body -sS -K - "$@"
+}
+
+name_ok() {
+  if ! printf '%s' "${1:-}" | grep -Eq '^[a-z0-9][a-z0-9-]{0,62}$'; then
+    echo "A name is small letters, digits and dashes, like trackr or my-app." >&2
+    exit 2
+  fi
+}
+
+case "${1:-}" in
+  publish)
+    name_ok "${2:-}"
+    file="${3:-}"
+    [ -f "$file" ] || { echo "No such file: $file" >&2; exit 2; }
+    call -X PUT -H "Content-Type: text/html" --data-binary "@$file" "$API/values/page%3A$2" > /dev/null
+    echo "$BASE_URL/$2/"
+    ;;
+  answers)
+    name_ok "${2:-}"
+    call "$API/values/state%3A$2"
+    echo
+    ;;
+  list)
+    call "$API/keys?prefix=page%3A" | { grep -o '"name":"page:[^"]*"' || true; } | sed 's/"name":"page://; s/"$//'
+    ;;
+  remove)
+    name_ok "${2:-}"
+    call -X DELETE "$API/values/page%3A$2" > /dev/null
+    call -X DELETE "$API/values/state%3A$2" > /dev/null || true
+    echo "Removed $2."
+    ;;
+  *)
+    sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'
+    exit 2
+    ;;
+esac

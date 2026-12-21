@@ -35,6 +35,8 @@ Explain what is really there, not what you remember doing.
   chose on your own.
 - Check the code: `git status`, `git diff`, `git log`, and open the files
   you are about to describe.
+- Read the commit messages and PR descriptions of that work. A `Choices:`
+  block there is the written record of a decision and of who made it.
 - If nothing was done in this thread yet, explain the latest work in the
   repo from `git log`, and say that is what you are explaining.
 - If you could not check something, say so. Never fill a gap with a guess.
@@ -50,7 +52,8 @@ In this order. Skip a part only when it has nothing true to say.
 3. **The decisions.** The part that matters most. For each real choice:
    what you picked, what else was possible, why this one, and what it
    costs. Include the choices the user never asked for, the defaults you
-   took for them.
+   took for them. Say who chose each one: them or you. For each one you
+   chose, say what it would take to change it.
 4. **How it fits together.** Follow one real example through the parts,
    three to six arrows long: "You tap Save → the screen sends it to … →
    … writes it to …".
@@ -63,6 +66,33 @@ In this order. Skip a part only when it has nothing true to say.
 Keep the whole answer to about one screen, around 250 words. End with one
 line naming the parts they can ask you to open up ("Ask for more on: the
 sync, the save file, the tests").
+
+## Check it landed
+
+Reading a recap feels like understanding. Saying it back is what makes it
+stay. So after that last line, ask two questions.
+
+- **Ask what an owner must know.** A why, or a where-would-you-look. Not a
+  name or a number to recall.
+- **They answer in their own words.** Plain chat, no multiple choice.
+- **The answer is in what you just wrote.** Never test something you did
+  not explain.
+- **Say they can skip.** One short line.
+
+BAD
+
+> ❌ Which function writes the notes to disk?
+
+GOOD
+
+> ✅ A note you saved is gone after you restart the app. Where would you look first, and why there?
+
+When they answer, say what was right, then fix what was off in one or two
+sentences. No score. If an answer shows a real gap, open that part up.
+
+If they skip or move on, drop it. Never ask the same questions twice.
+Leave the questions out when there is nothing to own, like a recap of one
+word or one small fix.
 
 ## How to say it
 
@@ -83,7 +113,8 @@ sync, the save file, the tests").
   If parts talk to each other, draw the arrows.
 - **Be honest.** Untested is not done. "I think" is not "I checked".
 - **Answer in the user's language.** Indonesian in, Indonesian out.
-- **No lecture.** No "Great question", no quiz, no history of computing.
+- **No lecture.** No "Great question", no history of computing. The two
+  questions at the end are the only quiz.
 
 BAD
 

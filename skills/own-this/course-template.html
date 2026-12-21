@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  HOW TO FILL THIS TEMPLATE
+
+  1. Set the title, the data-course id on body, and the three lines at the
+     top of the rail: the app name, the commit, the date.
+  2. Give each main part of the app a number, 1 to 6, and keep it for the
+     whole course. part-1 is always the same part, in the same colour, on
+     every page. Use it on route stops, part cards, and code cards.
+  3. Write one section.lesson per page. Copy the blocks you need from the
+     three examples below. Keep the block order.
+  4. Delete the three examples. They carry data-example. While one is
+     left, the page shows a red warning.
+  5. Inside pre, write < as &lt; and & as &amp;. Keep each tag on one line.
+  6. Leave the styles and the script alone unless a block needs a fix.
+
+  Every page has two labels for the rail:
+    data-module   the module it belongs to, like "Saving notes"
+    data-kind     "practice" on a practice problem, nothing on a lesson
+  Pages of one module must sit next to each other.
+
+  The script builds the rail, the step buttons, the quiz buttons, the
+  reveal buttons, the copy buttons, the code colours, and "Complete and
+  continue". Written answers and progress stay in this browser.
+
+  Two things load from the internet: the Figtree font and Mermaid.
+  Offline, the page still works. It uses the system font, and a Mermaid
+  diagram shows its source text instead.
+-->
+<title>Own this: APP NAME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f4f2ee; --surface: #ffffff; --ink: #17150f;
+    --ink-2: rgba(23,21,15,.66); --ink-3: rgba(23,21,15,.46);
+    --line: rgba(23,21,15,.10); --wire: rgba(23,21,15,.24); --shelf: rgba(23,21,15,.16);
+    --btn: #17150f; --btn-ink: #ffffff; --btn-shelf: #000000; --on-part: #ffffff;
+    --ok: #17874a; --ok-tint: #e4f5ea; --bad: #cf3f36; --bad-tint: #fdebe8; --turn: #a86a12;
+    --code: #1e2028; --code-ink: #e7e9f0; --code-dim: #8d92a3; --code-hit: rgba(255,255,255,.08);
+    --p1: #3767f0; --p2: #8250e6; --p3: #0c96ab; --p4: #d6468f; --p5: #5a5fd6; --p6: #9b6a3c;
+    --r-s: 10px; --r-m: 16px; --r-l: 28px;
+    --sans: Figtree, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #201f1c; --surface: #2b2a26; --ink: #f3f0e9;
+      --ink-2: rgba(243,240,233,.70); --ink-3: rgba(243,240,233,.48);
+      --line: rgba(243,240,233,.11); --wire: rgba(243,240,233,.28); --shelf: rgba(0,0,0,.45);
+      --btn: #f3f0e9; --btn-ink: #17150f; --btn-shelf: #b9b5aa; --on-part: #17150f;
+      --ok: #5fcf8c; --ok-tint: #22372a; --bad: #f0877f; --bad-tint: #3d2523; --turn: #e9b35a;
+      --code: #17181d; --code-hit: rgba(255,255,255,.07);
+      --p1: #7c9dff; --p2: #b596ff; --p3: #4fcfe0; --p4: #f285bd; --p5: #9da1ff; --p6: #d3a678;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #201f1c; --surface: #2b2a26; --ink: #f3f0e9;
+    --ink-2: rgba(243,240,233,.70); --ink-3: rgba(243,240,233,.48);
+    --line: rgba(243,240,233,.11); --wire: rgba(243,240,233,.28); --shelf: rgba(0,0,0,.45);
+    --btn: #f3f0e9; --btn-ink: #17150f; --btn-shelf: #b9b5aa; --on-part: #17150f;
+    --ok: #5fcf8c; --ok-tint: #22372a; --bad: #f0877f; --bad-tint: #3d2523; --turn: #e9b35a;
+    --code: #17181d; --code-hit: rgba(255,255,255,.07);
+    --p1: #7c9dff; --p2: #b596ff; --p3: #4fcfe0; --p4: #f285bd; --p5: #9da1ff; --p6: #d3a678;
+  }
+  .part-1 { --c: var(--p1); } .part-2 { --c: var(--p2); } .part-3 { --c: var(--p3); }
+  .part-4 { --c: var(--p4); } .part-5 { --c: var(--p5); } .part-6 { --c: var(--p6); }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 19px/1.65 var(--sans); -webkit-font-smoothing: antialiased;
+  }
+  code, pre { font-family: var(--mono); }
+  a { color: inherit; }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  .shell { display: grid; grid-template-columns: 292px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+
+  /* Rail */
+  .rail {
+    padding: 44px 20px 40px 36px; position: sticky; top: 0; align-self: start;
+    max-height: 100dvh; overflow-y: auto; font-size: 15.5px; line-height: 1.4;
+  }
+  .rail .kicker { color: var(--ink-3); margin: 0 0 2px; }
+  .rail .name { font: 700 23px/1.15 var(--sans); letter-spacing: -.02em; margin: 0 0 4px; }
+  .rail .built { font-size: 13.5px; color: var(--ink-3); margin: 0 0 20px; }
+  .meter { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--ok); }
+  .rail .count { color: var(--ink-2); margin: 8px 0 26px; font-size: 14.5px; }
+  .mod summary {
+    list-style: none; display: flex; gap: 12px; align-items: center;
+    padding: 9px 0; font-weight: 600; color: var(--ink-2); cursor: pointer; border-radius: var(--r-s);
+  }
+  .mod summary::-webkit-details-marker { display: none; }
+  .mod[open] summary { color: var(--ink); }
+  .mod summary i {
+    font: 600 13px var(--mono); font-style: normal; width: 22px; height: 22px; flex: none;
+    border-radius: 50%; display: grid; place-items: center; background: var(--line);
+  }
+  .mod[open] summary i { background: var(--ink); color: var(--page); }
+  .mod.done summary i { background: var(--ok); color: var(--surface); }
+  .mod ul { list-style: none; margin: 0 0 10px 10px; padding: 2px 0 2px 22px; border-left: 2px solid var(--line); }
+  .mod a { display: block; padding: 7px 12px; border-radius: var(--r-s); color: var(--ink-2); text-decoration: none; }
+  .mod a:hover { color: var(--ink); }
+  .mod a[aria-current="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 0 var(--shelf); }
+  .mod a.done::after { content: " \2713"; color: var(--ok); font-weight: 700; }
+  .mod a small { display: block; font-size: 13.5px; color: var(--ink-3); font-weight: 400; }
+  .nosave { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-s); background: color-mix(in srgb, var(--turn) 16%, var(--surface)); color: var(--ink); font-size: 13.5px; line-height: 1.45; }
+  .reset { margin-top: 22px; font-size: 13.5px; color: var(--ink-3); }
+  .reset button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .rail .menu { display: none; }
+
+  /* Page */
+  main { padding: 44px 40px 110px 28px; max-width: 800px; }
+  .js .lesson { display: none; }
+  .js .lesson.show { display: block; }
+  .meta { font-size: 15.5px; color: var(--ink-2); margin: 0 0 10px; }
+  h1 { font: 700 48px/1.08 var(--sans); letter-spacing: -.03em; margin: 0 0 34px; }
+  h2 { font-size: 25px; line-height: 1.25; letter-spacing: -.012em; margin: 0 0 12px; }
+  h3 { font-size: 19px; margin: 22px 0 6px; }
+  p { margin: 0 0 16px; }
+  ul, ol { margin: 0 0 16px; padding-left: 24px; }
+  li { margin-bottom: 6px; }
+  .block { margin: 0 0 60px; }
+  /* The one question a lesson opens with. */
+  .lead { font: 600 26px/1.3 var(--sans); letter-spacing: -.015em; margin: 0 0 16px; }
+  .source { font-size: 15.5px; color: var(--ink-2); }
+  p code, li code, dd code { font-size: .86em; background: var(--line); padding: 2px 7px; border-radius: 7px; }
+  .stage p code, .stage li code { background: var(--page); }
+
+  /* A stage is the one white panel that holds something to look at or do. */
+  .stage { background: var(--surface); border-radius: var(--r-l); padding: 28px; box-shadow: 0 1px 0 var(--shelf); }
+  .stage > :last-child { margin-bottom: 0; }
+  .tag { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--turn); margin: 0 0 8px; }
+  .tag::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--turn); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 50px; padding: 0 26px;
+    border: 0; border-radius: 99px; font: 600 17px var(--sans); text-decoration: none;
+    background: var(--btn); color: var(--btn-ink); box-shadow: 0 4px 0 var(--btn-shelf);
+  }
+  .btn:active:not([disabled]) { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-shelf); }
+  .btn.quiet { background: var(--surface); color: var(--ink); box-shadow: 0 4px 0 var(--shelf), inset 0 0 0 1.5px var(--line); }
+  .btn.quiet:active:not([disabled]) { box-shadow: 0 1px 0 var(--shelf), inset 0 0 0 1.5px var(--line); }
+  .btn.big { height: 58px; padding: 0 40px; font-size: 18.5px; }
+  .btn[disabled] { background: var(--line); color: var(--ink-3); box-shadow: none; cursor: default; }
+
+  /* Things to type into */
+  textarea {
+    display: block; width: 100%; min-height: 96px; resize: vertical; font: inherit; color: var(--ink);
+    background: var(--page); border: 2px solid transparent; border-radius: var(--r-m); padding: 14px 16px; margin: 0 0 18px;
+  }
+  textarea:focus { outline: 0; border-color: var(--ink); }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .cmd {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--code); color: var(--code-ink);
+    font: 15.5px var(--mono); border-radius: var(--r-s); padding: 10px 10px 10px 18px; margin: 0 0 16px; overflow-x: auto;
+  }
+  .cmd button { font: 600 13.5px var(--sans); background: rgba(255,255,255,.12); color: var(--code-ink); border: 0; border-radius: 8px; padding: 7px 12px; flex: none; }
+  .revealed { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .revealed > :last-child { margin-bottom: 0; }
+
+  /* Route: the path through the parts. Add "on" to the stop being shown. */
+  .route { display: flex; align-items: center; margin: 4px 0 24px; }
+  .node {
+    flex: none; min-width: 112px; text-align: center; padding: 13px 12px 12px; border-radius: var(--r-m);
+    border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 10%, var(--surface));
+  }
+  .node b { display: block; font-size: 16px; line-height: 1.3; }
+  .node small { font: 12.5px var(--mono); color: var(--ink-2); }
+  .node.on { background: var(--c); color: var(--on-part); }
+  .node.on small { color: inherit; opacity: .8; }
+  .wire { flex: 1; min-width: 58px; height: 2px; background: var(--wire); position: relative; margin: 0 5px; }
+  .wire::after { content: ""; position: absolute; right: -1px; top: -5px; border: 6px solid transparent; border-left: 8px solid var(--wire); border-right: 0; }
+  .wire span { position: absolute; left: 0; right: 8px; bottom: 9px; text-align: center; font: 12.5px var(--mono); color: var(--ink-3); white-space: nowrap; }
+  .wire.on { background: var(--ink); }
+  .wire.on::after { border-left-color: var(--ink); }
+  .wire.on span { color: var(--ink); }
+  /* Five stops: a tighter fit, so the route stays inside its panel. */
+  @media (min-width: 901px) {
+    .route:has(.node:nth-child(9)) .node { min-width: 0; padding: 11px 9px 10px; }
+    .route:has(.node:nth-child(9)) .node b { font-size: 14.5px; }
+    .route:has(.node:nth-child(9)) .node small { font-size: 11px; }
+    .route:has(.node:nth-child(9)) .wire { min-width: 40px; margin: 0 4px; }
+    .route:has(.node:nth-child(9)) .wire span { font-size: 11px; }
+  }
+
+  /* Code */
+  .codecard { background: var(--code); color: var(--code-ink); border-radius: var(--r-m); overflow: hidden; margin: 0 0 18px; }
+  .codecard .file { display: flex; align-items: center; gap: 10px; font: 13.5px var(--mono); color: var(--code-dim); padding: 12px 18px; margin: 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .codecard .file::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--code-dim)); }
+  /* A long line wraps, with the rest pushed in a little. Nothing is cut off. */
+  .codecard pre { margin: 0; padding: 14px 0; font-size: 14.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .codecard .l { display: block; padding: 0 18px 0 calc(18px + 4ch); text-indent: -4ch; min-height: 1.75em; }
+  .codecard .l.hit { background: var(--code-hit); box-shadow: inset 4px 0 0 var(--c, var(--code-ink)); }
+  .codecard .l.add { background: rgba(95,207,140,.14); }
+  .codecard .l.del { background: rgba(240,135,127,.14); }
+  .codecard mark { background: none; color: inherit; }
+  .codecard i, .tk-c { color: var(--code-dim); font-style: italic; }
+  .tk-k { color: #c9a8ff; } .tk-s { color: #a5dcae; } .tk-f { color: #8fb6ff; } .tk-n { color: #f0c27a; }
+
+  /* Step-through */
+  .js .steps .step { display: none; }
+  .js .steps .step.show { display: block; }
+  .step h3 { margin-top: 0; }
+  .step .say { margin: 0 4px 24px; }
+  .stepnav { display: flex; align-items: center; gap: 12px; }
+  .dots { display: flex; gap: 7px; margin: 0 auto; }
+  .dots i { width: 9px; height: 9px; border-radius: 99px; background: var(--line); }
+  .dots i.on { background: var(--ink); width: 26px; }
+
+  /* Quiz */
+  .q { margin: 0 0 34px; }
+  .q:last-child { margin-bottom: 0; }
+  .q ol { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+  .q li { margin: 0; }
+  .opt {
+    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 10px 20px; text-align: left;
+    border: 0; border-radius: var(--r-m); background: var(--surface); color: var(--ink); font-size: 18px;
+    box-shadow: 0 3px 0 var(--shelf), inset 0 0 0 1.5px var(--line);
+  }
+  .opt::before {
+    content: ""; flex: none; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--wire);
+    display: grid; place-items: center; font-size: 15px; font-weight: 700; color: var(--surface);
+  }
+  .opt[disabled] { cursor: default; }
+  .opt.ok { background: var(--ok-tint); box-shadow: inset 0 0 0 2px var(--ok); }
+  .opt.ok::before { content: "\2713"; background: var(--ok); box-shadow: none; }
+  .opt.bad { background: var(--bad-tint); box-shadow: inset 0 0 0 2px var(--bad); }
+  .opt.bad::before { content: "\2715"; background: var(--bad); box-shadow: none; }
+  .because { display: none; margin: 16px 0 0; padding: 16px 20px; border-radius: var(--r-m); background: var(--surface); font-size: 17.5px; }
+  .q.answered .because { display: block; }
+  .verdict { font-weight: 700; }
+  .verdict.ok { color: var(--ok); } .verdict.bad { color: var(--bad); }
+
+  /* The map: one card per part, in that part's colour. */
+  .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 0 0 16px; }
+  .part { border-radius: var(--r-m); padding: 16px 18px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
+  .part b { display: block; font-size: 18px; }
+  .part span { display: block; font-size: 16px; line-height: 1.45; color: var(--ink-2); margin: 2px 0 8px; }
+  .part code { font-size: 13px; color: var(--ink-2); }
+  .mermaid { margin: 0; text-align: center; font: 14px/1.6 var(--mono); color: var(--ink-2); white-space: pre-wrap; }
+  .mermaid svg { max-width: 100%; height: auto; }
+  .offline { font-size: 15px; color: var(--ink-3); margin: 12px 0 0; }
+
+  /* A big choice */
+  .choice { margin: 0 0 16px; }
+  .choice h3 { margin: 0 0 12px; font-size: 21px; }
+  .choice dl { margin: 0; display: grid; grid-template-columns: 110px 1fr; gap: 8px 16px; }
+  .choice dt { color: var(--ink-2); }
+  .choice dd { margin: 0; }
+
+  /* Where do I look: a yes or no tree. */
+  .tree details { margin: 0 0 10px; }
+  .tree details details { margin: 10px 0 0 14px; padding-left: 18px; border-left: 2px solid var(--line); }
+  .tree summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .tree .leaf { margin: 10px 0 0 14px; padding: 12px 16px; border-radius: var(--r-s); background: var(--page); }
+
+  .words { margin: 0; }
+  .words dt { font-weight: 600; margin-top: 12px; }
+  .words dd { margin: 0; color: var(--ink-2); }
+
+  .end { text-align: center; padding-top: 4px; }
+  .end .links { margin: 22px 0 0; font-size: 15.5px; color: var(--ink-2); display: flex; gap: 22px; justify-content: center; }
+  .end .links button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .leftover { background: #b3261e; color: #fff; padding: 10px 16px; font-weight: 600; text-align: center; }
+
+  @media (max-width: 900px) {
+    .shell { display: block; }
+    .rail { position: static; max-height: none; padding: 20px 18px 16px; }
+    .rail .count { margin-bottom: 14px; }
+    .rail .menu { display: inline-flex; height: 42px; margin-bottom: 8px; }
+    .js .rail.closed .outline, .js .rail.closed .reset { display: none; }
+    main { padding: 18px 18px 80px; }
+    h1 { font-size: 36px; margin-bottom: 26px; }
+    .lead { font-size: 23px; }
+    .stage { padding: 20px 18px; border-radius: 22px; }
+    .route { flex-direction: column; align-items: stretch; }
+    .wire { flex: none; width: 2px; min-width: 0; height: 34px; margin: 4px auto; }
+    .wire::after { right: auto; left: -5px; top: auto; bottom: -1px; border: 6px solid transparent; border-top: 8px solid var(--wire); border-bottom: 0; }
+    .wire.on::after { border-left-color: transparent; border-top-color: var(--ink); }
+    .wire span { left: 14px; right: auto; bottom: 8px; }
+    .choice dl { grid-template-columns: 1fr; gap: 2px; }
+    .choice dd { margin-bottom: 8px; }
+  }
+  @media print {
+    .rail, .end, .stepnav { display: none; }
+    .shell { display: block; }
+    .js .lesson, .js .steps .step { display: block; }
+  }
+</style>
+</head>
+
+<!-- data-course: a short id for this course. Saved progress is stored under it. -->
+<body data-course="APP-NAME">
+<div class="shell">
+
+<aside class="rail closed" id="rail">
+  <p class="kicker">Own this</p>
+  <p class="name">APP NAME</p>
+  <p class="built">From commit abc1234, 1 Jan 2027</p>
+  <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+  <p class="count" id="count"></p>
+  <p class="nosave" id="nosave" hidden>Answers are not kept here after you close this tab. Open the file in your browser to keep them.</p>
+  <button class="btn quiet menu" id="menu" type="button" aria-expanded="false">Lessons</button>
+  <nav class="outline" id="outline" aria-label="Lessons"></nav>
+  <p class="reset" id="reset"></p>
+</aside>
+
+<main id="main">
+
+<!-- ============================================================
+     EXAMPLE 1: a lesson. Every block, in order.
+     Delete this whole section when your own pages are written.
+     ============================================================ -->
+<section class="lesson" id="save" data-module="Saving notes" data-example>
+  <p class="meta">5 minutes</p>
+  <h1>What happens when you tap Save</h1>
+
+  <!-- 1. INTUITION. No heading. One question as .lead, then two to five
+       short sentences. Say "you". Effect first, then how. -->
+  <div class="block">
+    <p class="lead">You tap Save with the wifi off. Is your note lost?</p>
+    <p>No. The app writes the note to a file on your phone first. Sending it to the server is a second, separate step that can wait.</p>
+    <p>Think of a shop that writes every sale in a paper book first, and phones the head office later. If the phone line is down, the sale is still in the book.</p>
+  </div>
+
+  <!-- 2. TRY IT YOURSELF. Before the answer. The h2 is the task itself.
+       .cmd is a command to copy. data-save names the saved answer.
+       .reveal stays hidden until they press the button named in
+       data-label. data-main makes that button the main one. -->
+  <div class="block stage">
+    <p class="tag">Try it yourself</p>
+    <h2>Save a note with the wifi off</h2>
+    <p>Turn off the wifi, run this, write a note, and tap Save.</p>
+    <p class="cmd">npm run dev</p>
+    <p>Then open <code>data/notes.json</code>. Will your note be in it? Write your guess first.</p>
+    <textarea data-save="guess" aria-label="Your guess" placeholder="Your guess"></textarea>
+    <div class="reveal" data-main data-label="Show what happens">
+      <p>Your note is the last entry in the file, with <code>"synced": false</code>. That flag is how the app remembers it still owes the server this note.</p>
+    </div>
+  </div>
+
+  <!-- 3. HOW IT WORKS. A step-through, three to six steps. Each .step:
+       the route with the current stop "on", a code card in that part's
+       colour, and one or two sentences in .say.
+       In the code: wrap the line that matters in <mark>. Put comments
+       that say why in <i>. Up to 15 lines. -->
+  <div class="block">
+    <h2>How it works</h2>
+    <div class="stage steps">
+      <div class="step">
+        <div class="route">
+          <div class="node part-1 on"><b>Editor screen</b><small>src/screens</small></div>
+          <div class="wire on"><span>saves</span></div>
+          <div class="node part-2"><b>Note store</b><small>src/store</small></div>
+          <div class="wire"><span>writes</span></div>
+          <div class="node part-3"><b>File</b><small>notes.json</small></div>
+          <div class="wire"><span>later</span></div>
+          <div class="node part-4"><b>Sync</b><small>src/sync</small></div>
+        </div>
+        <div class="codecard part-1">
+          <p class="file">src/screens/Editor.tsx</p>
+<pre>function onSave() {
+<mark>  noteStore.save(draft)</mark>   <i>// the screen does not know where notes go</i>
+  showToast("Saved")
+}</pre>
+        </div>
+        <p class="say">The screen only says "save this". It has no idea about files or servers. So you can change where notes live without touching any screen.</p>
+      </div>
+      <div class="step">
+        <div class="route">
+          <div class="node part-1"><b>Editor screen</b><small>src/screens</small></div>
+          <div class="wire"><span>saves</span></div>
+          <div class="node part-2 on"><b>Note store</b><small>src/store</small></div>
+          <div class="wire on"><span>writes</span></div>
+          <div class="node part-3"><b>File</b><small>notes.json</small></div>
+          <div class="wire"><span>later</span></div>
+          <div class="node part-4"><b>Sync</b><small>src/sync</small></div>
+        </div>
+        <div class="codecard part-2">
+          <p class="file">src/store/noteStore.ts</p>
+<pre>save(note) {
+  note.synced = false
+<mark>  writeFile("data/notes.json", all)</mark>
+  syncQueue.add(note.id)   <i>// ask for a sync, do not wait for it</i>
+}</pre>
+        </div>
+        <p class="say">The file is written before anything else. So "Saved" on screen always means "it is on your phone".</p>
+      </div>
+      <div class="step">
+        <div class="route">
+          <div class="node part-1"><b>Editor screen</b><small>src/screens</small></div>
+          <div class="wire"><span>saves</span></div>
+          <div class="node part-2"><b>Note store</b><small>src/store</small></div>
+          <div class="wire"><span>writes</span></div>
+          <div class="node part-3"><b>File</b><small>notes.json</small></div>
+          <div class="wire on"><span>later</span></div>
+          <div class="node part-4 on"><b>Sync</b><small>src/sync</small></div>
+        </div>
+        <div class="codecard part-4">
+          <p class="file">src/sync/queue.ts</p>
+<pre>while (true) {
+  const ok = await send(note)
+  if (ok) return markSynced(note)
+<mark>  await wait(1000 * 2 ** attempt)</mark>   <i>// 1 second, then 2, then 4</i>
+  attempt++
+}</pre>
+        </div>
+        <p class="say">A background job sends the note when it can. With no wifi it waits longer before each new try, so it does not pile on.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. WHY IT IS BUILT THIS WAY. Three points: the need, the options,
+       the pick and its cost. Then .source: where the why comes from.
+       Say "Written down in ..." or "My reading of the code. Nobody wrote
+       this down." -->
+  <div class="block">
+    <h2>Why it is built this way</h2>
+    <ol>
+      <li><b>The need.</b> A note must never be lost, even on a train with no signal.</li>
+      <li><b>The options.</b> Send to the server and wait for a yes. Or write to the phone first and send later.</li>
+      <li><b>The pick.</b> Phone first. The cost is that the phone and the server disagree for a short time, so two devices can show different notes.</li>
+    </ol>
+    <p class="source">Written down in the commit that added sync.</p>
+  </div>
+
+  <!-- 5. WHEN IT BREAKS. Two or three sentences. What you would see, and
+       where to look first. -->
+  <div class="block">
+    <h2>When it breaks</h2>
+    <p>If a note shows on one device but never on another, the save worked and the sync did not. Look in <code>src/sync/queue.ts</code> first, not in the editor.</p>
+  </div>
+
+  <!-- 6. EXPLAIN IT IN YOUR OWN WORDS. The h2 is the prompt, and it asks
+       for a why. data-copy sends the prompt and their answer to the
+       clipboard. The good answer hides behind .reveal. -->
+  <div class="block stage">
+    <p class="tag">Explain it in your own words</p>
+    <h2 class="prompt">Why can the app say "Saved" while the wifi is off, and what is the catch?</h2>
+    <textarea data-save="explain" aria-label="Your explanation" placeholder="Write it as if you were telling a friend"></textarea>
+    <div class="row"><button class="btn" type="button" data-copy>Copy for my agent</button></div>
+    <div class="reveal" data-label="Compare with a good answer">
+      <p>Saving and syncing are two steps. Save writes the note to a file on the phone, which needs no wifi. Sync sends it to the server later. The catch: until sync runs, other devices do not have the note.</p>
+    </div>
+  </div>
+
+  <!-- 7. QUICK CHECK. On the last lesson of a module. Two to four
+       questions. data-right marks the correct answer. .because shows
+       after they pick, and says why the right one is right. -->
+  <div class="block">
+    <h2>Quick check</h2>
+    <div class="q">
+      <p>A note shows "Saved" but never reaches your laptop. Which part failed?</p>
+      <ol>
+        <li>The editor screen</li>
+        <li>The note store</li>
+        <li data-right>Sync</li>
+      </ol>
+      <p class="because">"Saved" means the file on the phone was written, so the screen and the store did their job. Only sync moves a note to other devices.</p>
+    </div>
+    <div class="q">
+      <p>Why does the screen call <code>noteStore.save()</code> and not write the file itself?</p>
+      <ol>
+        <li>Screens are not allowed to read files</li>
+        <li data-right>So where notes live can change without touching any screen</li>
+        <li>Because writing a file is slow</li>
+      </ol>
+      <p class="because">Every screen goes through one door, the store. Change what is behind the door and no screen has to know.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     EXAMPLE 2: a practice problem. A small real change the user makes
+     by hand, in their own editor. You must have made this change
+     yourself, and undone it, before you write it here.
+     In the solution, lines that start with + or - are coloured.
+     Delete this whole section too.
+     ============================================================ -->
+<section class="lesson" id="practice-backoff" data-module="Saving notes" data-kind="practice" data-example>
+  <p class="meta">Practice, about 10 minutes in your editor</p>
+  <h1>Make sync give up sooner</h1>
+
+  <div class="block">
+    <p class="lead">With no wifi, sync keeps trying forever. Make it stop after 3 tries.</p>
+    <h3>You start with</h3>
+    <ul>
+      <li><code>src/sync/queue.ts</code>, the file that sends notes to the server.</li>
+    </ul>
+    <h3>You are done when</h3>
+    <ul>
+      <li>With the wifi off, the log shows 3 tries and then stops.</li>
+      <li>The note still has <code>"synced": false</code> in <code>data/notes.json</code>.</li>
+    </ul>
+    <h3>Rules</h3>
+    <ul>
+      <li>You write the code. Do not ask an agent to do it.</li>
+      <li>Change one file only.</li>
+    </ul>
+  </div>
+
+  <div class="block stage">
+    <p class="tag">Try it yourself</p>
+    <h2 class="prompt">Find where a failed send is tried again, and limit it</h2>
+    <p>When you have changed it, run this with the wifi off and watch the log.</p>
+    <p class="cmd">npm run dev</p>
+    <textarea data-save="work" aria-label="Your change" placeholder="Paste your change, or say where you got stuck"></textarea>
+    <div class="row"><button class="btn" type="button" data-copy>Copy for my agent</button></div>
+    <div class="reveal" data-label="Give me one hint">
+      <p>Look for the word <code>attempt</code>. The loop has no upper limit.</p>
+    </div>
+  </div>
+
+  <div class="block stage">
+    <div class="reveal" data-label="Show the solution">
+      <div class="codecard part-4">
+        <p class="file">src/sync/queue.ts</p>
+<pre>- while (true) {
++ while (attempt &lt; 3) {
+    const ok = await send(note)
+    if (ok) return markSynced(note)
+    await wait(1000 * 2 ** attempt)
+    attempt++
+  }</pre>
+      </div>
+      <p>The loop used to run until the send worked. Now it runs 3 times at most. When it ends without a yes, nothing marks the note as synced, so the flag stays <code>false</code> and the next app start picks it up again.</p>
+      <p>Put the file back when you are done.</p>
+      <p class="cmd">git checkout src/sync/queue.ts</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     EXAMPLE 3: the special blocks. The map, a Mermaid diagram, a big
+     choice, the "where do I look" tree, and new words.
+     Delete this whole section too.
+     ============================================================ -->
+<section class="lesson" id="map" data-module="The big picture" data-example>
+  <p class="meta">5 minutes</p>
+  <h1>The map</h1>
+
+  <div class="block">
+    <p class="lead">If you had to draw this app on a napkin, what would be on it?</p>
+    <p>Four boxes. Every feature is some path through these four.</p>
+    <!-- One card per main part, four to seven. part-N is that part's
+         colour for the whole course. -->
+    <div class="parts">
+      <div class="part part-1"><b>Screens</b><span>What you see and tap.</span><code>src/screens/</code></div>
+      <div class="part part-2"><b>Note store</b><span>The one place that reads and writes notes.</span><code>src/store/</code></div>
+      <div class="part part-3"><b>File</b><span>Where notes live on your phone.</span><code>data/notes.json</code></div>
+      <div class="part part-4"><b>Sync</b><span>Sends notes to the server in the background.</span><code>src/sync/</code></div>
+    </div>
+  </div>
+
+  <!-- A MERMAID DIAGRAM. Use it when parts talk in more than one line,
+       so a route cannot show it. Write :::p1 to :::p6 after a node to
+       give it that part's colour. Keep it under ten nodes. -->
+  <div class="block">
+    <h2>How the parts talk</h2>
+    <div class="stage">
+<pre class="mermaid">flowchart LR
+  A[Screens]:::p1 -- save --> B[Note store]:::p2
+  B -- write --> C[(File)]:::p3
+  B -- add to queue --> D[Sync]:::p4
+  D -- send --> E[Server]
+  D -- mark as synced --> B
+  B -- notes changed --> A</pre>
+    </div>
+  </div>
+
+  <!-- A BIG CHOICE. One per choice, in the lesson on the big choices. -->
+  <div class="block">
+    <h2>The big choices</h2>
+    <div class="stage choice">
+      <h3>Notes are saved in one file on the phone</h3>
+      <dl>
+        <dt>Instead of</dt><dd>A database on the phone.</dd>
+        <dt>Why</dt><dd>A person has hundreds of notes, not millions. One file is enough and easy to back up.</dd>
+        <dt>The cost</dt><dd>Every save rewrites the whole file. That gets slow past a few thousand notes.</dd>
+        <dt>Who chose</dt><dd>An agent. This is my reading of the code. Nobody wrote the reason down.</dd>
+      </dl>
+    </div>
+  </div>
+
+  <!-- WHERE DO I LOOK. Each details is one yes or no question. A .leaf
+       says where to look. -->
+  <div class="block">
+    <h2>Where do I look?</h2>
+    <div class="stage tree">
+      <details>
+        <summary>Is the screen showing the wrong thing?</summary>
+        <details>
+          <summary>Is the file on the phone correct?</summary>
+          <p class="leaf">Yes: the bug is in the screen. Start in <code>src/screens/</code>.</p>
+          <p class="leaf">No: the bug is in saving. Start in <code>src/store/noteStore.ts</code>.</p>
+        </details>
+      </details>
+      <details>
+        <summary>Is a note missing on another device?</summary>
+        <p class="leaf">Start in <code>src/sync/queue.ts</code>. Check the queue is not stuck.</p>
+      </details>
+    </div>
+  </div>
+
+  <!-- NEW WORDS used on this page. One line each. -->
+  <div class="block">
+    <h2>New words</h2>
+    <dl class="words">
+      <dt>Store</dt><dd>The part of an app that holds its data and is the only one allowed to change it.</dd>
+      <dt>Sync</dt><dd>Making two copies of the same data match again.</dd>
+    </dl>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  root.classList.add('js');
+  var forced = /[?&]theme=(light|dark)/.exec(location.search);
+  if (forced) root.setAttribute('data-theme', forced[1]);
+
+  var KEY = 'own-this:' + (document.body.getAttribute('data-course') || location.pathname);
+  var state = { done: {}, text: {}, last: '', at: {} };
+  // Where answers are kept. First choice: the browser's storage, which
+  // lasts. Some viewers block it (a preview pane, a private window). Then
+  // the answers ride along in window.name, which lasts through a refresh
+  // of this tab only, and the rail says so. Never fail without telling.
+  var TAG = 'own-this-state:';
+  var durable = false;
+  try {
+    localStorage.setItem(KEY + ':test', '1');
+    localStorage.removeItem(KEY + ':test');
+    durable = true;
+  } catch (e) {}
+  function read() {
+    try {
+      if (durable) return JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (window.name.indexOf(TAG) === 0) {
+        var all = JSON.parse(window.name.slice(TAG.length));
+        return all && all.key === KEY ? all.state : null;
+      }
+    } catch (e) {}
+    return null;
+  }
+  var saved = read();
+  if (saved && typeof saved === 'object') {
+    state.done = saved.done || {};
+    state.text = saved.text || {};
+    state.last = saved.last || '';
+    state.at = saved.at || {};
+  }
+  // "at" holds when each answer last changed, so two devices can be
+  // joined: for every answer, the newer one wins. An answer saved before
+  // this existed gets the oldest possible time.
+  Object.keys(state.done).forEach(function (k) { if (!state.at['d:' + k]) state.at['d:' + k] = 1; });
+  Object.keys(state.text).forEach(function (k) { if (!state.at['t:' + k]) state.at['t:' + k] = 1; });
+  function stamp(k) { state.at[k] = Date.now(); }
+  function store() {
+    try {
+      if (durable) localStorage.setItem(KEY, JSON.stringify(state));
+      else window.name = TAG + JSON.stringify({ key: KEY, state: state });
+    } catch (e) {}
+  }
+  // Join two copies. A removed answer keeps its time, so "not done" on
+  // one device is not undone by an older "done" on another.
+  function merge(a, b) {
+    var out = { done: {}, text: {}, last: a.last || '', at: {} };
+    [['d:', 'done'], ['t:', 'text']].forEach(function (p) {
+      var keys = {};
+      [a, b].forEach(function (s) {
+        Object.keys(s[p[1]] || {}).forEach(function (k) { keys[k] = 1; });
+        Object.keys(s.at || {}).forEach(function (k) { if (k.indexOf(p[0]) === 0) keys[k.slice(2)] = 1; });
+      });
+      Object.keys(keys).forEach(function (k) {
+        var ta = (a.at || {})[p[0] + k] || 0, tb = (b.at || {})[p[0] + k] || 0;
+        var va = (a[p[1]] || {})[k], vb = (b[p[1]] || {})[k];
+        var v = tb > ta || (tb === ta && va === undefined) ? vb : va;
+        if (v !== undefined && v !== '') out[p[1]][k] = v;
+        if (ta || tb) out.at[p[0] + k] = Math.max(ta, tb);
+      });
+    });
+    return out;
+  }
+  function newer(a, b) {
+    return Object.keys(a.at || {}).some(function (k) { return a.at[k] > ((b.at || {})[k] || 0); });
+  }
+
+  // The online copy. When a course host serves this page, it also answers
+  // at "state" next to it. Then answers are kept there too, and every
+  // device shows the same ones. Opened as a file, none of this runs.
+  var online = false, sendTimer = 0;
+  var NOSAVE = document.getElementById('nosave');
+  var LOCAL_ONLY = NOSAVE.textContent;
+  function note() {
+    var msg = online === 'down' ? 'Could not save online just now. Your answers are kept in this browser.' : (!durable && !online ? LOCAL_ONLY : '');
+    NOSAVE.textContent = msg;
+    NOSAVE.hidden = !msg;
+  }
+  function push(leaving) {
+    clearTimeout(sendTimer);
+    sendTimer = 0;
+    if (!online) return;
+    try {
+      fetch('state', {
+        method: 'PUT', credentials: 'same-origin', keepalive: !!leaving,
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state)
+      }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (remote) {
+        state = merge(state, remote);
+        store();
+        online = true;
+        note();
+      }, function () { online = 'down'; note(); });
+    } catch (e) { online = 'down'; note(); }
+  }
+  function save() {
+    store();
+    if (!online) return;
+    clearTimeout(sendTimer);
+    // Wait for a pause in typing, so one answer is one save.
+    sendTimer = setTimeout(push, 2500);
+  }
+  note();
+  // Also save when the tab is hidden or closed, in case the last few
+  // letters were not sent yet.
+  window.addEventListener('pagehide', function () { store(); if (sendTimer) push(true); });
+
+  function boot() {
+    if (!/^https?:$/.test(location.protocol)) return start();
+    var started = false;
+    function go(remote) {
+      if (remote) {
+        online = true;
+        var mine = state;
+        state = merge(state, remote);
+        store();
+        note();
+        if (newer(mine, remote)) push();
+      }
+      if (!started) { started = true; start(); }
+    }
+    // Do not wait long: a slow line must not block the page.
+    var wait = setTimeout(function () { go(null); }, 2500);
+    fetch('state', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) {
+      return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null;
+    }).then(function (remote) {
+      clearTimeout(wait);
+      go(remote && typeof remote === 'object' ? remote : null);
+    }, function () { clearTimeout(wait); go(null); });
+  }
+
+  function start() {
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  function each(sel, fn, from) {
+    Array.prototype.forEach.call((from || document).querySelectorAll(sel), fn);
+  }
+  function copy(text, done) {
+    function fallback() {
+      var tmp = el('textarea');
+      tmp.value = text;
+      document.body.appendChild(tmp);
+      tmp.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(tmp);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+  function flash(button, text) {
+    var old = button.textContent;
+    button.textContent = text;
+    setTimeout(function () { button.textContent = old; }, 2000);
+  }
+
+  var lessons = Array.prototype.slice.call(document.querySelectorAll('section.lesson'));
+  var links = [];
+  var mods = [];
+  var outline = document.getElementById('outline');
+  var rail = document.getElementById('rail');
+  var menu = document.getElementById('menu');
+
+  if (document.querySelector('[data-example]')) {
+    document.body.insertBefore(
+      el('div', 'leftover', 'Template example lessons are still in this page. Delete them.'),
+      document.body.firstChild
+    );
+  }
+
+  // Rail: one group per module, opened to show its pages.
+  var lastModule = null, box = null, list = null;
+  lessons.forEach(function (s, i) {
+    if (!s.id) s.id = 'page-' + (i + 1);
+    var name = s.getAttribute('data-module') || 'Lessons';
+    if (name !== lastModule) {
+      lastModule = name;
+      box = el('details', 'mod');
+      var sum = el('summary');
+      sum.appendChild(el('i', '', String(mods.length + 1)));
+      sum.appendChild(document.createTextNode(name));
+      box.appendChild(sum);
+      list = el('ul');
+      box.appendChild(list);
+      outline.appendChild(box);
+      box._pages = [];
+      box._num = sum.firstChild;
+      mods.push(box);
+    }
+    var h = s.querySelector('h1');
+    var a = el('a', '', h ? h.textContent : 'Page ' + (i + 1));
+    a.href = '#/' + s.id;
+    if (s.getAttribute('data-kind') === 'practice') a.appendChild(el('small', '', 'Practice, in your editor'));
+    var li = el('li');
+    li.appendChild(a);
+    list.appendChild(li);
+    links.push(a);
+    box._pages.push(s);
+    s._box = box;
+
+    // Bottom of each page.
+    var last = i === lessons.length - 1;
+    var end = el('div', 'end');
+    var go = el('button', 'btn big', last ? 'Complete' : 'Complete and continue');
+    go.type = 'button';
+    go.addEventListener('click', function () {
+      state.done[s.id] = 1;
+      stamp('d:' + s.id);
+      save();
+      paint();
+      if (!last) location.hash = '#/' + lessons[i + 1].id;
+    });
+    end.appendChild(go);
+    var more = el('p', 'links');
+    if (i > 0) {
+      var prev = el('a', '', 'Previous');
+      prev.href = '#/' + lessons[i - 1].id;
+      more.appendChild(prev);
+    }
+    var undo = el('button', '', 'Mark as not done');
+    undo.type = 'button';
+    undo.addEventListener('click', function () {
+      delete state.done[s.id];
+      stamp('d:' + s.id);
+      save();
+      paint();
+    });
+    more.appendChild(undo);
+    end.appendChild(more);
+    s._undo = undo;
+    s.appendChild(end);
+  });
+
+  function paint() {
+    var n = 0;
+    lessons.forEach(function (s, i) {
+      var done = !!state.done[s.id];
+      if (done) n++;
+      links[i].classList.toggle('done', done);
+      s._undo.hidden = !done;
+    });
+    mods.forEach(function (m, k) {
+      var all = m._pages.every(function (s) { return state.done[s.id]; });
+      m.classList.toggle('done', all);
+      m._num.textContent = all ? '\u2713' : String(k + 1);
+    });
+    var total = lessons.length;
+    document.getElementById('meter').style.width = (total ? (n / total) * 100 : 0) + '%';
+    document.getElementById('count').textContent =
+      total && n === total ? 'All ' + total + ' done. You own this.' : n + ' of ' + total + ' done';
+  }
+
+  function show(i, scroll) {
+    if (i < 0 || i >= lessons.length) i = 0;
+    lessons.forEach(function (s, k) {
+      s.classList.toggle('show', k === i);
+      links[k].setAttribute('aria-current', k === i ? 'true' : 'false');
+    });
+    mods.forEach(function (m) { m.open = m === lessons[i]._box; });
+    state.last = lessons[i].id;
+    store();
+    rail.classList.add('closed');
+    menu.setAttribute('aria-expanded', 'false');
+    if (scroll) window.scrollTo(0, 0);
+  }
+  function indexOfId(id) {
+    for (var k = 0; k < lessons.length; k++) if (lessons[k].id === id) return k;
+    return -1;
+  }
+  function route(scroll) {
+    var i = indexOfId(location.hash.replace(/^#\/?/, ''));
+    if (i < 0) i = indexOfId(state.last);
+    show(i, scroll);
+  }
+  window.addEventListener('hashchange', function () { route(true); });
+
+  menu.addEventListener('click', function () {
+    var closed = rail.classList.toggle('closed');
+    menu.setAttribute('aria-expanded', closed ? 'false' : 'true');
+  });
+
+  // Start over asks once more in place, with no browser dialog.
+  var reset = document.getElementById('reset');
+  function resetIdle() {
+    reset.textContent = '';
+    var b = el('button', '', 'Start over');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      reset.textContent = 'Clear your progress and answers? ';
+      var yes = el('button', '', 'Yes, clear');
+      var no = el('button', '', 'No');
+      yes.type = no.type = 'button';
+      yes.addEventListener('click', function () {
+        // Keep a time for every cleared answer, so other devices clear too.
+        var cleared = {};
+        Object.keys(state.at).forEach(function (k) { cleared[k] = Date.now(); });
+        state = { done: {}, text: {}, last: '', at: cleared };
+        store();
+        push(true);
+        location.hash = '';
+        setTimeout(function () { location.reload(); }, 400);
+      });
+      no.addEventListener('click', resetIdle);
+      reset.appendChild(yes);
+      reset.appendChild(document.createTextNode('  '));
+      reset.appendChild(no);
+    });
+    reset.appendChild(b);
+  }
+  resetIdle();
+
+  // Reveal: hidden until the button named in data-label is pressed.
+  each('.reveal', function (r) {
+    var b = el('button', r.hasAttribute('data-main') ? 'btn' : 'btn quiet', r.getAttribute('data-label') || 'Show');
+    b.type = 'button';
+    r.hidden = true;
+    var row = r.previousElementSibling;
+    if (row && row.classList.contains('row')) row.appendChild(b);
+    else r.parentNode.insertBefore(b, r);
+    b.addEventListener('click', function () {
+      r.hidden = false;
+      r.classList.add('revealed');
+      b.hidden = true;
+    });
+  });
+
+  // A command line gets a copy button.
+  each('.cmd', function (c) {
+    var text = c.textContent;
+    c.textContent = '';
+    c.appendChild(el('span', '', text));
+    var b = el('button', '', 'Copy');
+    b.type = 'button';
+    b.addEventListener('click', function () { copy(text, function () { flash(b, 'Copied'); }); });
+    c.appendChild(b);
+  });
+
+  // Code: one span per line, the marked line lit, a little colour.
+  var WORDS = /^(function|return|const|let|var|if|else|for|while|await|async|import|from|export|class|new|true|false|null|undefined|def|self|None|True|False|try|catch|throw|in|of|not|and|or)$/;
+  function colour(node) {
+    if (node.nodeType === 1) {
+      if (node.tagName === 'I') return;
+      Array.prototype.slice.call(node.childNodes).forEach(colour);
+      return;
+    }
+    if (node.nodeType !== 3) return;
+    var text = node.nodeValue;
+    var re = /(\/\/.*$|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b(\s*\()?/g;
+    var frag = document.createDocumentFragment();
+    var at = 0, m, any = false;
+    while ((m = re.exec(text))) {
+      var cls = null, word = m[0];
+      if (m[1]) cls = m[1].charAt(0) === '/' ? 'tk-c' : 'tk-s';
+      else if (m[2]) cls = 'tk-n';
+      else if (WORDS.test(m[3])) { cls = 'tk-k'; word = m[3]; re.lastIndex = m.index + m[3].length; }
+      else if (m[4]) { cls = 'tk-f'; word = m[3]; re.lastIndex = m.index + m[3].length; }
+      if (!cls) continue;
+      frag.appendChild(document.createTextNode(text.slice(at, m.index)));
+      frag.appendChild(el('span', cls, word));
+      at = m.index + word.length;
+      any = true;
+    }
+    if (!any) return;
+    frag.appendChild(document.createTextNode(text.slice(at)));
+    node.parentNode.replaceChild(frag, node);
+  }
+  each('.codecard pre', function (pre) {
+    var lines = pre.innerHTML.replace(/\n$/, '').split('\n');
+    pre.innerHTML = lines.map(function (line) {
+      var plain = line.replace(/<[^>]+>/g, '');
+      var cls = 'l';
+      if (line.indexOf('<mark>') > -1) cls += ' hit';
+      else if (plain.charAt(0) === '+') cls += ' add';
+      else if (plain.charAt(0) === '-') cls += ' del';
+      return '<span class="' + cls + '">' + line + '</span>';
+    }).join('');
+    each('.l', colour, pre);
+  });
+
+  // Step-through.
+  each('.steps', function (box) {
+    var steps = Array.prototype.slice.call(box.querySelectorAll('.step'));
+    if (!steps.length) return;
+    var at = 0;
+    var nav = el('div', 'stepnav');
+    var prev = el('button', 'btn quiet', 'Back');
+    var next = el('button', 'btn', 'Next');
+    var dots = el('div', 'dots');
+    prev.type = next.type = 'button';
+    steps.forEach(function () { dots.appendChild(el('i')); });
+    dots.setAttribute('role', 'status');
+    nav.appendChild(prev); nav.appendChild(dots); nav.appendChild(next);
+    box.appendChild(nav);
+    function go(n) {
+      at = Math.max(0, Math.min(steps.length - 1, n));
+      steps.forEach(function (st, k) {
+        st.classList.toggle('show', k === at);
+        dots.children[k].className = k === at ? 'on' : '';
+      });
+      dots.setAttribute('aria-label', 'Step ' + (at + 1) + ' of ' + steps.length);
+      prev.disabled = at === 0;
+      next.disabled = at === steps.length - 1;
+    }
+    prev.addEventListener('click', function () { go(at - 1); });
+    next.addEventListener('click', function () { go(at + 1); });
+    go(0);
+  });
+
+  // Written answers.
+  each('textarea[data-save]', function (t) {
+    var lesson = t.closest('section.lesson');
+    var key = (lesson ? lesson.id : '') + ':' + t.getAttribute('data-save');
+    if (state.text[key]) t.value = state.text[key];
+    t.addEventListener('input', function () {
+      state.text[key] = t.value;
+      stamp('t:' + key);
+      save();
+    });
+  });
+
+  // "Copy for my agent": the prompt and the answer, ready to paste in chat.
+  each('[data-copy]', function (b) {
+    b.addEventListener('click', function () {
+      var block = b.closest('.block');
+      var lesson = b.closest('section.lesson');
+      var h = lesson ? lesson.querySelector('h1') : null;
+      var q = block.querySelector('.prompt');
+      var t = block.querySelector('textarea');
+      copy('Check my answer. Tell me what is right, what is wrong, and what I missed. ' +
+        'Do not just hand me the full answer.\n\n' +
+        'Page: ' + (h ? h.textContent : '') + '\n' +
+        'Question: ' + (q ? q.textContent : '') + '\n' +
+        'My answer: ' + (t ? t.value : ''), function () { flash(b, 'Copied. Paste it in chat.'); });
+    });
+  });
+
+  // Quiz: each answer becomes a button. The reason shows after the pick.
+  each('.q', function (q, n) {
+    var lesson = q.closest('section.lesson');
+    var key = (lesson ? lesson.id : '') + ':q' + n;
+    var items = Array.prototype.slice.call(q.querySelectorAll('ol > li'));
+    var because = q.querySelector('.because');
+    var buttons = items.map(function (li) {
+      var b = el('button', 'opt');
+      var inner = el('span');
+      b.type = 'button';
+      while (li.firstChild) inner.appendChild(li.firstChild);
+      b.appendChild(inner);
+      li.appendChild(b);
+      return b;
+    });
+    function answer(pick) {
+      var gotIt = false;
+      buttons.forEach(function (b, k) {
+        var right = items[k].hasAttribute('data-right');
+        b.disabled = true;
+        if (right) b.classList.add('ok');
+        if (k === pick && !right) b.classList.add('bad');
+        if (k === pick && right) gotIt = true;
+      });
+      if (because && !because.querySelector('.verdict')) {
+        because.insertBefore(
+          el('span', 'verdict ' + (gotIt ? 'ok' : 'bad'), gotIt ? 'Right. ' : 'Not quite. '),
+          because.firstChild
+        );
+      }
+      q.classList.add('answered');
+    }
+    buttons.forEach(function (b, k) {
+      b.addEventListener('click', function () {
+        state.text[key] = String(k);
+        stamp('t:' + key);
+        save();
+        answer(k);
+      });
+    });
+    if (state.text[key]) answer(parseInt(state.text[key], 10));
+  });
+
+  paint();
+  route(false);
+
+  // Mermaid diagrams, coloured per part. Needs the internet once.
+  var diagrams = document.querySelectorAll('pre.mermaid');
+  if (diagrams.length) {
+    var css = getComputedStyle(root);
+    var v = function (name) { return css.getPropertyValue(name).trim(); };
+    var defs = '';
+    for (var p = 1; p <= 6; p++) {
+      defs += '\n  classDef p' + p + ' fill:' + v('--p' + p) + ',stroke:' + v('--p' + p) + ',color:' + v('--on-part') + ';';
+    }
+    each('pre.mermaid', function (d) {
+      d.setAttribute('data-source', d.textContent);
+      d.textContent = d.textContent.replace(/\s+$/, '') + defs;
+    });
+    var offline = function () {
+      each('pre.mermaid', function (d) {
+        d.textContent = d.getAttribute('data-source');
+        d.style.textAlign = 'left';
+        d.parentNode.appendChild(el('p', 'offline', 'This diagram draws itself when you are online.'));
+      });
+    };
+    var tag = document.createElement('script');
+    tag.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+    tag.onerror = offline;
+    tag.onload = function () {
+      try {
+        window.mermaid.initialize({
+          startOnLoad: false, theme: 'base', fontFamily: v('--sans'),
+          flowchart: { curve: 'basis', padding: 16, nodeSpacing: 40, rankSpacing: 56 },
+          themeCSS: '.node rect { rx: 12px; ry: 12px; } .edgeLabel { font-size: 14px; } .nodeLabel { font-weight: 600; }',
+          themeVariables: {
+            fontSize: '16px', primaryColor: v('--surface'), primaryBorderColor: v('--ink'),
+            primaryTextColor: v('--ink'), lineColor: v('--ink'), background: v('--surface'),
+            edgeLabelBackground: v('--surface'), tertiaryColor: v('--surface')
+          }
+        });
+        // A hidden page has no size, so draw while every page is shown.
+        root.classList.remove('js');
+        window.mermaid.run({ querySelector: 'pre.mermaid' }).then(
+          function () { root.classList.add('js'); },
+          function () { root.classList.add('js'); offline(); }
+        );
+      } catch (e) { root.classList.add('js'); offline(); }
+    };
+    document.head.appendChild(tag);
+  }
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
