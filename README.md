@@ -27,11 +27,13 @@ available and fall back to native tools when they are not.
 |---|---|---|
 | `hill-climb` | `/hill-climb` | Writes the goal and the prompt for a long run nobody watches, with targets the run can score by itself. |
 
-**Understand what was built**
+**Own what was built**
 
 | Skill | Say | What it does |
 |---|---|---|
-| `enlighten-me` | "enlighten me" | Explains what was done and why, in words a student can follow, so your app never becomes a black box. |
+| `your-call` | (automatic) | Before building, stops for the choices that are hard to undo and lets you pick. Writes the why into the commit and the PR. |
+| `enlighten-me` | "enlighten me" | Explains what was done and why, in words a student can follow, then asks you two questions to check it landed. |
+| `own-this` | "own this" | Builds a hands-on HTML course of an app that is already built: lessons, quizzes, and small changes you make by hand. |
 
 **Design**
 
@@ -51,6 +53,14 @@ Some skills call others. Install the ones they need too:
 - `babysit-pr` uses `review-loop` when the repo has no review bot.
 - `eliminate-slop-ui` uses `ui-copywriting`, `desktop-app-design` or
   `mobile-app-design`, and the judges in `hill-climb`.
+- `own-this` uses the writing rules in `enlighten-me`. It can put the course on the page host
+  in `host/`, so it opens on any device. The host is optional. See
+  `host/README.md`.
+- `file-pr` and `full-send` use the `Choices:` format in `your-call`.
+
+There is no decisions file. A notes file in the repo goes stale, and
+agents then read old choices as if they were still true. The why lives in
+the commit and the PR that made the choice.
 
 ## What is different from tstack
 
@@ -62,8 +72,9 @@ Some skills call others. Install the ones they need too:
 - `babysit-pr` finishes on a repo with no review bot, and on a repo with no
   CI. The first half is Dhruv Arora's fix from
   [tstack#16](https://github.com/t3dotgg/tstack/pull/16).
-- `hill-climb`, `enlighten-me`, `eliminate-slop-ui`, `ui-copywriting`,
-  `desktop-app-design`, and `mobile-app-design` are new here.
+- `hill-climb`, `your-call`, `enlighten-me`, `own-this`,
+  `eliminate-slop-ui`, `ui-copywriting`, `desktop-app-design`, and
+  `mobile-app-design` are new here.
 
 ## Install
 

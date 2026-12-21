@@ -33,6 +33,12 @@ GOOD
 
 > ✅ My "new worktree" default was ignored when starting new threads on existing worktrees. Super unintuitive. Now your preferences always apply.
 
+If the change made a hard-to-undo choice, list it after the solution under
+a `Choices:` heading: what was picked, over what, why, what it costs, and
+who chose it, the user or the agent. The `your-call` skill has the format.
+This is the only place the why is kept, so do not drop it to save space.
+Leave the heading out when there was no such choice.
+
 End the description with the public model name and harness that made the
 changes, for example `Created with <model> in <harness>.` Include subagent
 models that wrote part of the change. Use the model name the harness reports.
