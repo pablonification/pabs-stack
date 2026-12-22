@@ -771,11 +771,14 @@
       note();
       go(null);
     });
-    // Back on this tab after using another device: get its answers first,
-    // so typing here does not replace them.
-    document.addEventListener('visibilitychange', function () {
+    // Back on this page after using another device: get its answers first,
+    // so typing here does not replace them. A window that stayed in front
+    // the whole time only gets "focus".
+    function back() {
       if (!document.hidden && online) pull().then(go, function () {});
-    });
+    }
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', back);
   }
 
   function start() {
