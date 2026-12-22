@@ -86,9 +86,11 @@ about more choices, and shows your pick only after theirs.
 
 ## When nobody is watching
 
+This does not apply when `with-me` does.
+
 Under "full send", "full stop", a hill-climb run, or any request not to
-ask: do not stop, unless they also said "with me". For each hard choice,
-take the option that is easiest to undo, and record it as yours.
+ask: do not stop. For each hard choice, take the option that is easiest to
+undo, and record it as yours.
 
 ## Write the why down
 
