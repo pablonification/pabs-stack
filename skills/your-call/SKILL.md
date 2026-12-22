@@ -79,6 +79,11 @@ one sentence and ask again.
 One round of questions per task. Stop a second time only if a new
 hard-to-undo choice shows up that you could not see at the start.
 
+## When the user wants to go slow
+
+If they said "with me", follow the `with-me` skill. It asks about more
+choices, and shows your pick only after theirs.
+
 ## When nobody is watching
 
 Under "full send", "full stop", a hill-climb run, or any request not to
