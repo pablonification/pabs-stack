@@ -32,6 +32,7 @@ available and fall back to native tools when they are not.
 | Skill | Say | What it does |
 |---|---|---|
 | `your-call` | (automatic) | Before building, stops for the choices that are hard to undo and lets you pick. Writes the why into the commit and the PR. |
+| `with-me` | "with me" | Builds slowly, with you in the loop on purpose: you pick the approach, OK each small step, and explain it back at the end. |
 | `enlighten-me` | "enlighten me" | Explains what was done and why, in words a student can follow, then asks you two questions to check it landed. |
 | `own-this` | "own this" | Builds a hands-on HTML course of an app that is already built: lessons, quizzes, and small changes you make by hand. |
 
@@ -56,6 +57,8 @@ Some skills call others. Install the ones they need too:
 - `own-this` uses the writing rules in `enlighten-me`. It can put the course on the page host
   in `host/`, so it opens on any device. The host is optional. See
   `host/README.md`.
+- `with-me` uses `your-call`, `file-pr`, and the writing rules in
+  `enlighten-me`.
 - `file-pr` and `full-send` use the `Choices:` format in `your-call`.
 
 There is no decisions file. A notes file in the repo goes stale, and
@@ -72,7 +75,7 @@ the commit and the PR that made the choice.
 - `babysit-pr` finishes on a repo with no review bot, and on a repo with no
   CI. The first half is Dhruv Arora's fix from
   [tstack#16](https://github.com/t3dotgg/tstack/pull/16).
-- `hill-climb`, `your-call`, `enlighten-me`, `own-this`,
+- `hill-climb`, `your-call`, `with-me`, `enlighten-me`, `own-this`,
   `eliminate-slop-ui`, `ui-copywriting`, `desktop-app-design`, and
   `mobile-app-design` are new here.
 
