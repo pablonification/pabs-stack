@@ -14,8 +14,10 @@ the skills hand you a file on your machine.
 | --- | --- |
 | `worker.js` | Serves the pages and keeps the answers. |
 | `worker.test.mjs` | Its tests. Run `node --test host/worker.test.mjs`. |
-| `pages` | The script the skills call: `publish`, `answers`, `list`, `remove`. |
 | `wrangler.example.jsonc` | The settings to copy and fill in. |
+
+The script that puts pages here is `skills/own-this/scripts/pages`. It
+lives in the skill, so it is there wherever the skill is installed.
 
 ## How it stays private
 
@@ -48,7 +50,8 @@ token that may edit Workers, Workers KV, and Access applications.
        BASE_URL=https://pabs-pages.<your-subdomain>.workers.dev
 
    `~/.pabs-host/token` holds the API token, and nothing else. A token
-   that may only edit Workers KV is enough for this file.
+   that may only edit Workers KV is enough for this file. Keep it to
+   yourself: `chmod 600 ~/.pabs-host/token`.
 
 6. Check the lock. This must print 302, a redirect to the sign-in:
 
@@ -56,10 +59,10 @@ token that may edit Workers, Workers KV, and Access applications.
 
 ## Use it
 
-    host/pages publish trackr ~/courses/trackr/index.html
-    host/pages answers trackr
-    host/pages list
-    host/pages remove trackr
+    skills/own-this/scripts/pages publish trackr ~/courses/trackr/index.html
+    skills/own-this/scripts/pages answers trackr
+    skills/own-this/scripts/pages list
+    skills/own-this/scripts/pages remove trackr
 
 A name is small letters, digits and dashes. Publishing the same name
 again replaces the page and keeps the answers.
@@ -71,3 +74,4 @@ again replaces the page and keeps the answers.
 - The free plan allows 1,000 saves a day. The page waits for a pause in
   typing before it saves, so one answer is one save.
 - When two devices change the same answer, the later change wins.
+- A save can take up to a minute to reach another device.

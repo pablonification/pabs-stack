@@ -113,8 +113,8 @@ word or one small fix.
   If parts talk to each other, draw the arrows.
 - **Be honest.** Untested is not done. "I think" is not "I checked".
 - **Answer in the user's language.** Indonesian in, Indonesian out.
-- **No lecture.** No "Great question", no history of computing. The two
-  questions at the end are the only quiz.
+- **No lecture.** No "Great question", no history of computing. In a
+  recap, the two questions at the end are the only quiz.
 
 BAD
 

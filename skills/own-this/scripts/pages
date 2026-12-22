@@ -13,7 +13,7 @@ set -euo pipefail
 
 DIR="${PABS_HOST_DIR:-$HOME/.pabs-host}"
 if [ ! -f "$DIR/config" ] || [ ! -f "$DIR/token" ]; then
-  echo "The page host is not set up on this machine. See host/README.md." >&2
+  echo "The page host is not set up on this machine. See host/README.md in the pabs-stack repo." >&2
   exit 2
 fi
 # shellcheck disable=SC1091
