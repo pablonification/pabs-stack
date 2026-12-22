@@ -39,12 +39,12 @@
 <style>
   :root {
     --page: #f4f2ee; --surface: #ffffff; --ink: #17150f;
-    --ink-2: rgba(23,21,15,.66); --ink-3: rgba(23,21,15,.46);
+    --ink-2: rgba(23,21,15,.66); --ink-3: rgba(23,21,15,.62);
     --line: rgba(23,21,15,.10); --wire: rgba(23,21,15,.24); --shelf: rgba(23,21,15,.16);
     --btn: #17150f; --btn-ink: #ffffff; --btn-shelf: #000000; --on-part: #ffffff;
     --ok: #17874a; --ok-tint: #e4f5ea; --bad: #cf3f36; --bad-tint: #fdebe8; --turn: #a86a12;
     --code: #1e2028; --code-ink: #e7e9f0; --code-dim: #8d92a3; --code-hit: rgba(255,255,255,.08);
-    --p1: #3767f0; --p2: #8250e6; --p3: #0c96ab; --p4: #d6468f; --p5: #5a5fd6; --p6: #9b6a3c;
+    --p1: #3767f0; --p2: #8250e6; --p3: #0a7f92; --p4: #c93a81; --p5: #5a5fd6; --p6: #9b6a3c;
     --r-s: 10px; --r-m: 16px; --r-l: 28px;
     --sans: Figtree, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
@@ -52,7 +52,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --page: #201f1c; --surface: #2b2a26; --ink: #f3f0e9;
-      --ink-2: rgba(243,240,233,.70); --ink-3: rgba(243,240,233,.48);
+      --ink-2: rgba(243,240,233,.70); --ink-3: rgba(243,240,233,.56);
       --line: rgba(243,240,233,.11); --wire: rgba(243,240,233,.28); --shelf: rgba(0,0,0,.45);
       --btn: #f3f0e9; --btn-ink: #17150f; --btn-shelf: #b9b5aa; --on-part: #17150f;
       --ok: #5fcf8c; --ok-tint: #22372a; --bad: #f0877f; --bad-tint: #3d2523; --turn: #e9b35a;
@@ -62,7 +62,7 @@
   }
   :root[data-theme="dark"] {
     --page: #201f1c; --surface: #2b2a26; --ink: #f3f0e9;
-    --ink-2: rgba(243,240,233,.70); --ink-3: rgba(243,240,233,.48);
+    --ink-2: rgba(243,240,233,.70); --ink-3: rgba(243,240,233,.56);
     --line: rgba(243,240,233,.11); --wire: rgba(243,240,233,.28); --shelf: rgba(0,0,0,.45);
     --btn: #f3f0e9; --btn-ink: #17150f; --btn-shelf: #b9b5aa; --on-part: #17150f;
     --ok: #5fcf8c; --ok-tint: #22372a; --bad: #f0877f; --bad-tint: #3d2523; --turn: #e9b35a;
@@ -179,7 +179,7 @@
   .node b { display: block; font-size: 16px; line-height: 1.3; }
   .node small { font: 12.5px var(--mono); color: var(--ink-2); }
   .node.on { background: var(--c); color: var(--on-part); }
-  .node.on small { color: inherit; opacity: .8; }
+  .node.on small { color: inherit; }
   .wire { flex: 1; min-width: 58px; height: 2px; background: var(--wire); position: relative; margin: 0 5px; }
   .wire::after { content: ""; position: absolute; right: -1px; top: -5px; border: 6px solid transparent; border-left: 8px solid var(--wire); border-right: 0; }
   .wire span { position: absolute; left: 0; right: 8px; bottom: 9px; text-align: center; font: 12.5px var(--mono); color: var(--ink-3); white-space: nowrap; }
@@ -756,6 +756,8 @@
     }
     function pull() {
       return fetch('state', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) {
+        // 404: a plain file server, with no answers kept online.
+        if (!r.ok && r.status !== 404) throw 0;
         return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null;
       });
     }
@@ -765,7 +767,7 @@
       clearTimeout(wait);
       go(remote);
     }, function () {
-      // No answer at all: say so, and let the next save try again.
+      // It failed: say so, and let the next save try again.
       clearTimeout(wait);
       online = 'down';
       note();

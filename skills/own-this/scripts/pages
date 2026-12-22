@@ -53,7 +53,7 @@ case "${1:-}" in
   remove)
     name_ok "${2:-}"
     call -X DELETE "$API/values/page%3A$2" > /dev/null
-    call -X DELETE "$API/values/state%3A$2" > /dev/null || true
+    call -X DELETE "$API/values/state%3A$2" > /dev/null
     echo "Removed $2."
     ;;
   *)
