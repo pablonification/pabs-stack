@@ -26,10 +26,12 @@ Read the code first, so the options are real. Change nothing yet.
    later.
 3. **Do not show a favourite.** No "recommended", no "my pick", no option
    described more warmly than the others. Say that you will share your
-   pick after theirs. This replaces "your pick first" in `your-call`, and
-   any habit of the question tool to put the best one on top.
+   pick after theirs. This replaces "your pick first" in `your-call` and
+   `full-send`, and any habit of the question tool to put the best one on
+   top.
 4. **After they choose, say what you would have picked and why**, in two
-   sentences. If it differs, let them switch or stay. Then drop it.
+   sentences. If it differs, wait before you build: they can switch or
+   stay. Then drop it.
 
 Ask about every choice that changes how the app works or feels, or that is
 hard to undo. Names, file layout, and small code details stay yours.
@@ -61,6 +63,8 @@ A new choice can show up halfway. Then stop and ask it like stop 1. If the
 list of steps changes, show the new list.
 
 If they want a change, make it and show the step again.
+
+Push nothing until the stops are done.
 
 ## 3. Explain it back
 
