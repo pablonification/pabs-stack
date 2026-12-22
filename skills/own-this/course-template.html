@@ -25,7 +25,8 @@
 
   The script builds the rail, the step buttons, the quiz buttons, the
   reveal buttons, the copy buttons, the code colours, and "Complete and
-  continue". Written answers and progress stay in this browser.
+  continue". Written answers and progress stay in this browser. On the
+  page host they are also kept online, so every device shows them.
 
   Two things load from the internet: the Figtree font and Mermaid.
   Offline, the page still works. It uses the system font, and a Mermaid
@@ -664,10 +665,7 @@
     state.at = saved.at || {};
   }
   // "at" holds when each answer last changed, so two devices can be
-  // joined: for every answer, the newer one wins. An answer saved before
-  // this existed gets the oldest possible time.
-  Object.keys(state.done).forEach(function (k) { if (!state.at['d:' + k]) state.at['d:' + k] = 1; });
-  Object.keys(state.text).forEach(function (k) { if (!state.at['t:' + k]) state.at['t:' + k] = 1; });
+  // joined: for every answer, the newer one wins.
   function stamp(k) { state.at[k] = Date.now(); }
   function store() {
     try {
@@ -703,6 +701,8 @@
   // at "state" next to it. Then answers are kept there too, and every
   // device shows the same ones. Opened as a file, none of this runs.
   var online = false, sendTimer = 0;
+  // Puts the joined answers on the page. Set once the page is built.
+  var refresh = function () {};
   var NOSAVE = document.getElementById('nosave');
   var LOCAL_ONLY = NOSAVE.textContent;
   function note() {
@@ -723,6 +723,7 @@
         store();
         online = true;
         note();
+        refresh();
       }, function () { online = 'down'; note(); });
     } catch (e) { online = 'down'; note(); }
   }
@@ -748,18 +749,33 @@
         state = merge(state, remote);
         store();
         note();
+        refresh();
         if (newer(mine, remote)) push();
       }
       if (!started) { started = true; start(); }
     }
+    function pull() {
+      return fetch('state', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) {
+        return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null;
+      });
+    }
     // Do not wait long: a slow line must not block the page.
     var wait = setTimeout(function () { go(null); }, 2500);
-    fetch('state', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) {
-      return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null;
-    }).then(function (remote) {
+    pull().then(function (remote) {
       clearTimeout(wait);
-      go(remote && typeof remote === 'object' ? remote : null);
-    }, function () { clearTimeout(wait); go(null); });
+      go(remote);
+    }, function () {
+      // No answer at all: say so, and let the next save try again.
+      clearTimeout(wait);
+      online = 'down';
+      note();
+      go(null);
+    });
+    // Back on this tab after using another device: get its answers first,
+    // so typing here does not replace them.
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && online) pull().then(go, function () {});
+    });
   }
 
   function start() {
@@ -1045,11 +1061,19 @@
     go(0);
   });
 
-  // Written answers.
+  // Written answers. "fill" shows what is saved, again after each join.
+  var fills = [];
+  refresh = function () {
+    fills.forEach(function (fill) { fill(); });
+    paint();
+  };
   each('textarea[data-save]', function (t) {
     var lesson = t.closest('section.lesson');
     var key = (lesson ? lesson.id : '') + ':' + t.getAttribute('data-save');
-    if (state.text[key]) t.value = state.text[key];
+    fills.push(function () {
+      var now = state.text[key] || '';
+      if (t.value !== now) t.value = now;
+    });
     t.addEventListener('input', function () {
       state.text[key] = t.value;
       stamp('t:' + key);
@@ -1074,8 +1098,10 @@
   });
 
   // Quiz: each answer becomes a button. The reason shows after the pick.
-  each('.q', function (q, n) {
+  each('.q', function (q) {
     var lesson = q.closest('section.lesson');
+    // Counted per page, so a new question on one page moves no other.
+    var n = Array.prototype.indexOf.call((lesson || document).querySelectorAll('.q'), q);
     var key = (lesson ? lesson.id : '') + ':q' + n;
     var items = Array.prototype.slice.call(q.querySelectorAll('ol > li'));
     var because = q.querySelector('.because');
@@ -1113,10 +1139,12 @@
         answer(k);
       });
     });
-    if (state.text[key]) answer(parseInt(state.text[key], 10));
+    fills.push(function () {
+      if (state.text[key] && !q.classList.contains('answered')) answer(parseInt(state.text[key], 10));
+    });
   });
 
-  paint();
+  refresh();
   route(false);
 
   // Mermaid diagrams, coloured per part. Needs the internet once.
@@ -1140,7 +1168,10 @@
       });
     };
     var tag = document.createElement('script');
-    tag.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+    // One exact file. The browser refuses it if a single byte changes.
+    tag.src = 'https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js';
+    tag.integrity = 'sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2';
+    tag.crossOrigin = 'anonymous';
     tag.onerror = offline;
     tag.onload = function () {
       try {

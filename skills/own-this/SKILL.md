@@ -169,10 +169,10 @@ GOOD
   unless the user names a place. Inside the repo it would go stale, and
   later agents would read it as the truth.
 - Show it. If the page host is set up (`~/.pabs-host/config` exists),
-  publish the course with the `host/pages` script from this repo:
-  `host/pages publish <app-name> <file>`. It prints a private link that
-  works on any device, and answers typed there are kept online. Give
-  the user the link and the file path.
+  publish the course with `scripts/pages` from this skill's directory
+  (use its absolute path): `scripts/pages publish <app-name> <file>`. It
+  prints a private link that works on any device, and answers typed
+  there are kept online. Give the user the link and the file path.
 - If the host is not set up, give the file path, and tell the user to
   open it in their own browser. A preview pane can block the browser's
   storage. The page then keeps answers through a refresh only, and shows
@@ -190,8 +190,8 @@ answer back to you to check. End with: "When you finish, say 'test me'."
 
 When the user pastes an answer from the course, or asks you to check
 one: say what is right, what is off, and what is missing. For a hosted
-course you can read their answers yourself with
-`host/pages answers <app-name>`. Two or three sentences. Do not hand over the
+course you can read their answers yourself: run
+`scripts/pages answers <app-name>`. Two or three sentences. Do not hand over the
 full answer if they are close. Give the next hint.
 
 ## Test me

@@ -13,7 +13,8 @@
 // one. So a preview address, or Access switched off by mistake, shows
 // "Sign-in needed" and not a page.
 //
-// Pages are put into storage from the user's machine (see publish.sh).
+// Pages are put into storage from the user's machine (see
+// skills/own-this/scripts/pages).
 // There is no upload address here, so nothing on the internet can write
 // a page.
 
