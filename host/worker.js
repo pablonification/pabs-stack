@@ -20,7 +20,6 @@
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const MAX_STATE = 300 * 1024;
-const MAX_TEXT = 20000;
 const HOUR = 60 * 60 * 1000;
 
 let keys = null;
@@ -169,7 +168,7 @@ function clean(raw) {
   if (!raw || typeof raw !== 'object') return out;
   for (const [k, v] of Object.entries(raw.done || {})) if (v) out.done[k] = 1;
   for (const [k, v] of Object.entries(raw.text || {})) {
-    if (typeof v === 'string' && v !== '') out.text[k] = v.slice(0, MAX_TEXT);
+    if (typeof v === 'string' && v !== '') out.text[k] = v;
   }
   for (const [k, v] of Object.entries(raw.at || {})) {
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) out.at[k] = v;

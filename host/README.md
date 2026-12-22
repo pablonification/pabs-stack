@@ -74,4 +74,8 @@ again replaces the page and keeps the answers.
 - The free plan allows 1,000 saves a day. The page waits for a pause in
   typing before it saves, so one answer is one save.
 - When two devices change the same answer, the later change wins.
-- A save can take up to a minute to reach another device.
+- An open page picks up answers from another device when you come back to
+  it or reload it. That can lag by up to a minute.
+- Saving on two devices within the same minute can drop one of them from
+  the online copy. It is still in that device's browser, and goes back
+  online the next time the page is open there.
