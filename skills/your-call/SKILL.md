@@ -81,14 +81,14 @@ hard-to-undo choice shows up that you could not see at the start.
 
 ## When the user wants to go slow
 
-If they said "with me", follow the `with-me` skill. It asks about more
-choices, and shows your pick only after theirs.
+If they asked to build it "with me", follow the `with-me` skill. It asks
+about more choices, and shows your pick only after theirs.
 
 ## When nobody is watching
 
 Under "full send", "full stop", a hill-climb run, or any request not to
-ask: do not stop. For each hard choice, take the option that is easiest to
-undo, and record it as yours.
+ask: do not stop, unless they also said "with me". For each hard choice,
+take the option that is easiest to undo, and record it as yours.
 
 ## Write the why down
 

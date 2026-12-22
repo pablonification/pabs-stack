@@ -85,19 +85,22 @@ If they want to skip it, skip it.
 Follow the "How to say it" rules in `enlighten-me`: effect first, no
 jargon, short sentences, the user's language.
 
-Make each stop easy to answer. Ask with the harness's question tool, so
-the thread shows that it is waiting: `AskUserQuestion` in Claude Code,
-`request_user_input` in Codex. The user may see only the question, so put
-what they need to read where they will see it first.
+Make each stop easy to answer. Ask stops 1 and 2 with the harness's
+question tool, so the thread shows that it is waiting: `AskUserQuestion`
+in Claude Code, `request_user_input` in Codex. The user may see only the
+question, so put what they need to read where they will see it first.
 
 ## Small jobs and leaving
 
 - **A tiny job is one step.** For a one-line fix, say the problem and the
-  fix, wait for the OK, build it, show it. Do not stretch it.
+  fix, wait for the OK, build it, show it. No explain-back. Do not
+  stretch it.
 - **It lasts for the whole task**, also after a long break or a
   summarized chat.
 - **"Finish it yourself"** or anything like it ends the stops. Say what is
   left, then do it.
 - **Together with "full stop" or "full send":** all three stops happen
-  first. Then that skill takes over from proof and review to the PR. A
-  "do not ask" rule in it starts only after stop 3.
+  first. Any "do not stop" or "do not ask" rule, in that skill or in
+  `your-call`, starts only after stop 3. Then that skill replaces
+  "Finish" above: it does the proof, the review, and the PR without
+  asking, and `full-send` also merges.
