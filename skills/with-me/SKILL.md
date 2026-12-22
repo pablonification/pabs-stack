@@ -99,8 +99,8 @@ question, so put what they need to read where they will see it first.
   summarized chat.
 - **"Finish it yourself"** or anything like it ends the stops. Say what is
   left, then do it.
-- **Together with "full stop" or "full send":** all three stops happen
-  first. Any "do not stop" or "do not ask" rule, in that skill or in
-  `your-call`, starts only after stop 3. Then that skill replaces
+- **Together with "full stop" or "full send":** the stops happen first.
+  Any "do not stop" or "do not ask" rule, in that skill or in
+  `your-call`, starts only after the last stop. Then that skill replaces
   "Finish" above: it does the proof, the review, and the PR without
   asking, and `full-send` also merges.
