@@ -33,8 +33,8 @@ available and fall back to native tools when they are not.
 |---|---|---|
 | `your-call` | (automatic) | Before building, stops for the choices that are hard to undo and lets you pick. Writes the why into the commit and the PR. |
 | `with-me` | "with me" | Builds slowly, with you in the loop on purpose: you pick the approach, OK each small step, and explain it back at the end. |
-| `enlighten-me` | "enlighten me" | Explains what was done and why, in words a student can follow, then asks you two questions to check it landed. |
-| `own-this` | "own this" | Builds a hands-on HTML course of an app that is already built: lessons, quizzes, and small changes you make by hand. |
+| `enlighten-me` | "enlighten me" | Explains what was done and why, in words anyone can follow, then asks you two questions to check it landed. |
+| `own-this` | "own this" | Builds a hands-on HTML course of an app that is already built: short lessons in very simple words, with guesses, quizzes, your own notes, and an optional chat. No code to write. |
 
 **Design**
 
@@ -54,7 +54,8 @@ Some skills call others. Install the ones they need too:
 - `babysit-pr` uses `review-loop` when the repo has no review bot.
 - `eliminate-slop-ui` uses `ui-copywriting`, `desktop-app-design` or
   `mobile-app-design`, and the judges in `hill-climb`.
-- `own-this` uses the writing rules in `enlighten-me`. It can put the course on the page host
+- `own-this` and `your-call` use the writing rules in `enlighten-me`.
+- `own-this` can put the course on the page host
   in `host/`, so it opens on any device. The host is optional. See
   `host/README.md`.
 - `with-me` uses `your-call`, `file-pr`, and the writing rules in

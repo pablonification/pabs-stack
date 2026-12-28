@@ -137,7 +137,7 @@ test('refuses a save from another site, a huge one, and one that is not JSON', a
   const body = JSON.stringify({ done: {}, text: {}, at: {} });
   assert.equal((await call('/trackr/state', { jwt, method: 'PUT', body, headers: { Origin: 'https://evil.example' } })).status, 403);
   assert.equal((await call('/trackr/state', { jwt, method: 'PUT', body, headers: { Origin: 'https://host.example' } })).status, 200);
-  assert.equal((await call('/trackr/state', { jwt, method: 'PUT', body: 'x'.repeat(400 * 1024) })).status, 413);
+  assert.equal((await call('/trackr/state', { jwt, method: 'PUT', body: 'x'.repeat(1100 * 1024) })).status, 413);
   assert.equal((await call('/trackr/state', { jwt, method: 'PUT', body: '{nope' })).status, 400);
 });
 
@@ -148,5 +148,55 @@ test('keeps only the shape a page saves', async () => {
     method: 'PUT',
     body: JSON.stringify({ done: { a: 'yes' }, text: { b: 5, c: 'ok' }, at: { 'd:a': 'soon', 't:c': 9 }, extra: { x: 1 } }),
   });
-  assert.deepEqual(await res.json(), { done: { a: 1 }, text: { c: 'ok' }, at: { 't:c': 9 } });
+  assert.deepEqual(await res.json(), { done: { a: 1 }, text: { c: 'ok' }, marks: {}, at: { 't:c': 9 } });
+});
+
+test('keeps highlights and notes, and a removed one stays removed', async () => {
+  const jwt = await token();
+  const e = env();
+  const put = async (body) => (await call('/trackr/state', { jwt, method: 'PUT', body: JSON.stringify(body), e })).json();
+  await put({ marks: { a: { page: 'map', quote: 'the desk', note: 'old', made: 5, junk: 1 }, bad: 'x' }, at: { 'm:a': 100 } });
+  const newer = await put({ marks: { a: { page: 'map', quote: 'the desk', note: 'new', made: 5 } }, at: { 'm:a': 200 } });
+  assert.deepEqual(newer.marks, { a: { made: 5, page: 'map', quote: 'the desk', note: 'new' } });
+  assert.deepEqual((await put({ marks: {}, at: { 'm:a': 300 } })).marks, {});
+  // The other device still has it, from before. It stays gone.
+  assert.deepEqual((await put({ marks: { a: { page: 'map', quote: 'the desk', note: 'new', made: 5 } }, at: { 'm:a': 200 } })).marks, {});
+});
+
+// A stand-in for the desk: says which line was opened.
+const chatEnv = () => ({
+  ...env(),
+  HELPER_ID: 'helper-key',
+  CHAT: { idFromName: (n) => n, get: () => ({ fetch: async (r) => new Response(new URL(r.url).search) }) },
+});
+const ws = { Upgrade: 'websocket' };
+
+test('the helper key opens the helper line and nothing else', async () => {
+  const e = chatEnv();
+  const key = await token({ common_name: 'helper-key' });
+  assert.equal(await (await call('/-/helper?name=desktop', { jwt: key, headers: ws, e })).text(), '?role=helper&name=desktop');
+  for (const path of ['/', '/trackr/', '/trackr/state', '/trackr/chat']) {
+    assert.equal((await call(path, { jwt: key, headers: ws, e })).status, 403, path);
+  }
+  const stranger = await token({ common_name: 'another-key' });
+  assert.equal((await call('/-/helper', { jwt: stranger, headers: ws, e })).status, 403);
+  // A person cannot pose as the helper, and nobody gets in signed out.
+  assert.equal((await call('/-/helper', { jwt: await token(), headers: ws, e })).status, 404);
+  assert.equal((await call('/-/helper', { headers: ws, e })).status, 403);
+  // With no key set up, no key works.
+  assert.equal((await call('/-/helper', { jwt: await token({ common_name: 'x' }), headers: ws })).status, 403);
+});
+
+test('the chat line opens only from our own page', async () => {
+  const jwt = await token();
+  const e = chatEnv();
+  const from = (Origin) => call('/trackr/chat', { jwt, headers: { ...ws, ...(Origin ? { Origin } : {}) }, e });
+  assert.equal(await (await from('https://host.example')).text(), '?role=page&name=trackr');
+  assert.equal((await from('https://evil.example')).status, 403);
+  assert.equal((await from()).status, 403);
+  assert.equal((await call('/nope/chat', { jwt, headers: { ...ws, Origin: 'https://host.example' }, e })).status, 404);
+  assert.equal((await call('/trackr/chat', { jwt, headers: { Origin: 'https://host.example' }, e })).status, 426);
+  // The page only shows Chat when the host has it.
+  assert.equal((await call('/trackr/state', { jwt, e })).headers.get('X-Chat'), 'yes');
+  assert.equal((await call('/trackr/state', { jwt })).headers.get('X-Chat'), null);
 });

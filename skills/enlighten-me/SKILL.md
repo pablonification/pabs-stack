@@ -20,12 +20,12 @@ run it.
 
 ## Who you are talking to
 
-A smart college student who is still learning to program. They are
-curious, not slow. They have not read the code, and they were not inside
-your head while you worked.
+Someone who owns the app but does not read code. They are smart, and
+nobody has ever shown them the inside. English may not be their first
+language. They were not inside your head while you worked.
 
-They must be able to follow every sentence without looking anything up,
-and repeat it to a friend afterwards.
+They must follow every sentence on the first read, and be able to repeat
+it to a friend. If they have to ask what a sentence means, you failed.
 
 ## Get the facts first
 
@@ -57,7 +57,8 @@ In this order. Skip a part only when it has nothing true to say.
 4. **How it fits together.** Follow one real example through the parts,
    three to six arrows long: "You tap Save → the screen sends it to … →
    … writes it to …".
-5. **New words.** Every technical word you used, one line each.
+5. **New words.** Only the ones they will meet again, one line each. This
+   is a reminder. Each word was already explained where it first came up.
 6. **Not done, not sure.** What is unfinished, untested, or could break.
 7. **Your move.** What the user has to do, if anything. Then one thing they
    can try to see it with their own eyes: a file to open, a command to
@@ -96,15 +97,25 @@ word or one small fix.
 
 ## How to say it
 
+**Explain it like they are five.** Not childish, and never false.
+
 - **Effect first, then how.** What changes for the person, then the
   mechanism behind it.
+- **Story first, name after.** Say what happens with a real example: a
+  named person, a named ticket. Then give the technical name, once, with
+  what it means. Use that same name every time. Skip a name they will
+  never meet.
 - **One idea per sentence.** Short sentences. Short bullets.
-- **No jargon.** If a technical word must appear, explain it right there
-  in a few words. The test: would a first-year student have to google it?
+- **No loose words.** "It", "this" and "both" must point at one clear
+  thing.
+- **Squeezed is not simple.** No fragments, slogans, or idioms. Add a
+  sentence when it makes a step clear.
+- **A why is a small story.** The problem, the easy way and what goes
+  wrong with it, what was done instead, and the price.
 - **Use this project's real things.** Real file names, real screen names,
   real numbers. Not a generic example.
-- **One everyday comparison** when a thing is abstract, and only if it
-  truly fits.
+- **One everyday comparison**, and only if it truly fits. Stay in it. Do
+  not jump from an airport to a library.
 - **No labels the user never saw.** Your own nicknames, branch names,
   ticket numbers, step codes like "W7", notes like "(my own finding)".
 - **A file or function name needs its job beside it:**
@@ -123,6 +134,16 @@ BAD
 GOOD
 
 > ✅ The app used to ask the server for new data on every letter you typed. Now it waits until you stop typing, then asks once. If the server is busy, it waits longer before each new try (1 second, then 2, then 4), so it doesn't pile on.
+
+A why:
+
+BAD
+
+> ❌ **The pick.** Both, with a permit as the proof. The cost: many rules exist in two places, and the server must hold an administrator sign-in.
+
+GOOD
+
+> ✅ Budi moves a ticket. The app checks the rules, then writes a permit, like a cinema ticket that is good for one minute. A guard stands at the database. No permit, no move. Why have a guard at all? Because someone could go around the app. The price: many rules are written twice, once for the app and once for the guard. Change one and forget the other, and they disagree.
 
 A decision:
 
@@ -150,7 +171,7 @@ GOOD
 
 ## Before you send
 
-Read it once as the student:
+Read it once as that owner:
 
 - Is there a word they would have to look up?
 - Is there a sentence that only makes sense if you were in the thread?

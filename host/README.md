@@ -3,7 +3,10 @@
 Some skills build an HTML page, like the course from `own-this`. This
 puts those pages on your own Cloudflare account, behind a sign-in, so you
 can open them on any device. Answers you type into a page are kept there
-too, so every device shows the same ones.
+too, so every device shows the same ones. So are highlights and notes.
+
+You can also add a chat: ask about a page, and Claude on your own
+computer answers. See "Add the chat" below.
 
 It is one small Worker and one storage space. It is optional. Without it,
 the skills hand you a file on your machine.
@@ -13,11 +16,13 @@ the skills hand you a file on your machine.
 | File | What it does |
 | --- | --- |
 | `worker.js` | Serves the pages and keeps the answers. |
+| `chat.js` | The chat desk. Passes questions to your computer and answers back. |
 | `worker.test.mjs` | Its tests. Run `node --test host/worker.test.mjs`. |
 | `wrangler.example.jsonc` | The settings to copy and fill in. |
 
 The script that puts pages here is `skills/own-this/scripts/pages`. It
-lives in the skill, so it is there wherever the skill is installed.
+lives in the skill, so it is there wherever the skill is installed. The
+chat helper, `skills/own-this/scripts/chat-helper.mjs`, is next to it.
 
 ## How it stays private
 
@@ -28,6 +33,11 @@ lives in the skill, so it is there wherever the skill is installed.
 - There is no upload address. Pages go into storage from your machine,
   with your Cloudflare token. Nothing on the internet can write a page.
 - Preview addresses are off. There is one address and one lock.
+- The chat helper calls out from your computer. Nobody can call in. Its
+  key opens the helper's line and nothing else, not even your pages.
+- The helper gives Claude a copy of the app's committed code, and only
+  tools that read. No shell, no edits, no web. Files outside git, like
+  `.env`, are not in the copy.
 
 ## Set it up once
 
@@ -67,10 +77,42 @@ token that may edit Workers, Workers KV, and Access applications.
 A name is small letters, digits and dashes. Publishing the same name
 again replaces the page and keeps the answers.
 
+## Add the chat
+
+Without this part the pages work as before, with no Chat tab.
+
+1. In Zero Trust, make a service token for the helper. Note its client id
+   and its secret.
+2. In the Access application, add a second rule with the action "Service
+   Auth" that allows that token.
+3. In `wrangler.jsonc`, set `HELPER_ID` to the client id. Deploy again.
+4. Make `~/.pabs-host/chat.json`. Keep it to yourself:
+
+       {
+         "id": "<client id>",
+         "secret": "<secret>",
+         "model": "sonnet",
+         "courses": { "trackr": "<folder of the app's repo>" }
+       }
+
+   A course that is not listed still gets a chat. It answers from the page
+   alone.
+5. Start the helper, and leave it running:
+
+       node skills/own-this/scripts/chat-helper.mjs
+
+It needs Node 22 or newer, and Claude Code, signed in. Questions use your
+Claude plan. To move the chat to another computer, put the app's repo,
+`~/.pabs-host/config` and `chat.json` there, and start the helper there.
+
 ## Limits
 
 - One HTML file per page. No images or other files next to it.
 - One person. Everyone who can sign in shares the same answers.
+- The chat answers one question at a time. While your computer is off or
+  asleep, questions wait.
+- Taking a page down does not delete its chat. Press "Clear this chat" on
+  its pages first.
 - The free plan allows 1,000 saves a day. The page waits for a pause in
   typing before it saves, so one answer is one save.
 - When two devices change the same answer, the later change wins.
