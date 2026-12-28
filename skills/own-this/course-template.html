@@ -317,13 +317,13 @@
   .desk .tab[aria-selected="true"] { background: var(--ink); color: var(--page); }
   .desk .link { border: 0; background: none; padding: 6px 0; color: var(--ink-2); font: 500 14.5px var(--sans); text-decoration: underline; text-underline-offset: 3px; }
   .desk .link:hover { color: var(--ink); }
-  .desk .top .link { margin-left: auto; }
+  .desk .top .size { margin-left: auto; margin-right: 12px; }
   .desk .body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px; scrollbar-width: thin; scrollbar-color: var(--wire) transparent; }
   .desk h3 { font-size: 16px; margin: 28px 0 10px; }
   .desk h3:first-child, .desk label + h3 { margin-top: 0; }
   .desk .hint { color: var(--ink-2); margin: 0 0 12px; font-size: 15px; }
   .desk textarea { font-size: 16px; line-height: 1.5; padding: 11px 13px; margin: 0; min-height: 46px; resize: none; overflow: hidden; }
-  .desk .mine { min-height: 104px; }
+  .desk .edit.mine { min-height: 104px; }
   .item { padding: 14px 0 10px; border-top: 1px solid var(--line); }
   .item .quote, .turn .quote, .ask .quote {
     display: block; width: 100%; text-align: left; border: 0; border-left: 4px solid var(--hl); background: none; color: var(--ink);
@@ -344,7 +344,7 @@
   .md ul, .md ol { padding-left: 21px; }
   .md li { margin-bottom: 4px; }
   .md li > ul, .md li > ol { margin: 4px 0 0; }
-  .md .head { font-weight: 700; }
+  .md h4 { font-size: 1.06em; font-weight: 700; margin: 0 0 8px; }
   .md code { font-size: .88em; background: var(--line); padding: 1px 5px; border-radius: 5px; }
   .md pre { background: var(--code); color: var(--code-ink); border-radius: var(--r-s); padding: 11px 13px; font-size: 13.5px; white-space: pre-wrap; }
   .md pre code { background: none; padding: 0; }
@@ -355,17 +355,23 @@
   .md th, .md td { text-align: left; vertical-align: top; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); overflow-wrap: normal; }
   .turn .said { margin-bottom: 8px; }
   .note { margin-bottom: 4px; }
-  .note .view { background: var(--page); border: 2px solid transparent; border-radius: var(--r-m); padding: 11px 13px; line-height: 1.5; cursor: text; }
-  .note .bar { display: flex; gap: 4px; margin-top: 6px; }
+  .note .edit { position: relative; background: var(--page); border: 2px solid transparent; border-radius: var(--r-m); padding: 11px 13px; min-height: 50px; line-height: 1.5; cursor: text; -webkit-user-select: text; user-select: text; }
+  .note .edit:focus { outline: 0; border-color: var(--ink); }
+  .note .edit.empty::before { content: attr(data-hint); position: absolute; color: var(--ink-2); pointer-events: none; }
+  .note .edit a { cursor: pointer; }
+  .note .bar { display: flex; gap: 4px; padding: 6px 0; position: sticky; bottom: 0; background: var(--surface); }
+  .note .bar[hidden] { display: none; }
   .note .fmt { border: 0; background: none; color: var(--ink-2); min-width: 38px; height: 36px; padding: 0 11px; border-radius: var(--r-s); font: 600 15px var(--sans); }
   .note .fmt:hover { background: var(--page); color: var(--ink); }
+  .note .fmt[aria-pressed="true"] { background: var(--ink); color: var(--page); }
   .note .fmt.bold { font-weight: 800; } .note .fmt.italic { font-style: italic; }
   .turn .state { color: var(--ink-2); font-size: 15px; margin: 0; }
   .turn .acts { display: flex; gap: 18px; }
   .ask { border-top: 1px solid var(--line); padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); }
   .ask .quote { max-height: 4.6em; overflow: hidden; font-size: 14.5px; margin-bottom: 4px; }
-  .ask textarea { max-height: 180px; overflow-y: auto; margin-bottom: 12px; }
-  .ask .btn { height: 44px; padding: 0 22px; font-size: 16px; }
+  .askrow { display: flex; align-items: flex-end; gap: 10px; }
+  .ask textarea { flex: 1; min-width: 0; max-height: 180px; overflow-y: auto; }
+  .ask .btn { flex: none; height: 46px; padding: 0 20px; font-size: 16px; margin-bottom: 4px; }
   .ask .row { justify-content: space-between; }
   .away { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-s); background: color-mix(in srgb, var(--turn) 16%, var(--surface)); font-size: 14.5px; line-height: 1.45; }
   .desk-on .deskopen, .picking .deskopen { display: none; }
@@ -389,6 +395,16 @@
     .picker { position: fixed; left: 50% !important; top: auto !important; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); }
     .picker button { height: 46px; }
   }
+  .desk-full, .desk-full body { overflow: hidden; }
+  .desk-full .desk { position: fixed; z-index: 30; inset: 0; width: auto; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+  .desk-full .desk .top, .desk-full .desk .body, .desk-full .ask { padding-left: max(20px, calc(50% - 360px)); padding-right: max(20px, calc(50% - 360px)); }
+  .desk-full .desk .edit.mine { min-height: min(46dvh, 420px); }
+  .desk-typing .desk .edit.mine { min-height: 104px; }
+  .desk-typing .desk { bottom: auto; border-radius: 0; }
+  .desk-typing .desk .top { padding-top: 10px; padding-bottom: 8px; }
+  .desk-typing .ask { padding-top: 10px; padding-bottom: 10px; }
+  /* The strip behind the phone's own bars, so the page does not show there. */
+  @media (max-width: 1180px) { .desk::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: var(--surface); } }
   @media print { .desk, .deskopen, .picker { display: none; } }
 </style>
 </head>
@@ -1337,6 +1353,7 @@
         if (up.classList.contains('step')) up._go();
       }
       if (window.innerWidth <= 640) close();
+      else fill(false);
       first.scrollIntoView({ block: 'center' });
       setTimeout(function () { each('mark.hl.now', function (k) { k.classList.remove('now'); }); }, 2500);
     }
@@ -1358,15 +1375,40 @@
       return b;
     }
     function isOpen() { return !desk.hidden; }
+    // Full screen: the panel covers the page, and the page cannot be reached.
+    var full = false;
+    function fill(on) {
+      full = on;
+      root.classList.toggle('desk-full', on && isOpen());
+      Array.prototype.forEach.call(shell.children, function (n) { if (n !== desk) n.inert = on && isOpen(); });
+      var b = top.querySelector('.size');
+      if (b) b.textContent = on ? 'Smaller' : 'Full screen';
+      each('textarea', grow, form);
+      fit();
+    }
+    // With the keyboard of a phone up, the panel fills what is left of the
+    // screen. Else the browser pushes it half out of view.
+    var eye = window.visualViewport;
+    function fit() {
+      var typing = !!eye && isOpen() && desk.contains(document.activeElement) && window.innerWidth <= 1180 &&
+        eye.scale < 1.05 && document.documentElement.clientHeight - eye.height > 150;
+      root.classList.toggle('desk-typing', typing);
+      desk.style.top = typing ? Math.max(0, eye.offsetTop) + 'px' : '';
+      desk.style.height = typing ? eye.height + 'px' : '';
+    }
+    if (eye) ['resize', 'scroll'].forEach(function (n) { eye.addEventListener(n, fit); });
+    ['focusin', 'focusout'].forEach(function (n) { desk.addEventListener(n, function () { setTimeout(fit, 0); }); });
     function open(which) {
       if (which) { tab = which; all = false; }
       desk.hidden = false;
       root.classList.add('desk-on');
       draw();
+      fill(full);
     }
     function close() {
       desk.hidden = true;
       root.classList.remove('desk-on');
+      fill(false);
       hangUp();
     }
     opener.addEventListener('click', function () {
@@ -1376,6 +1418,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (!picker.hidden) unpick();
+      else if (isOpen() && full) fill(false);
       else if (isOpen()) { close(); opener.focus(); }
     });
 
@@ -1395,7 +1438,7 @@
     // Notes and answers are light Markdown: bold, italic, code, links,
     // lists, quotes, headings, tables. Built as elements, never as HTML.
     function inline(text, into) {
-      var re = /`([^`]+)`|\*\*(.+?)\*\*|\*(?![\s*])([^*]+?)\*|_(?![\s_])([^_]+?)_(?!\w)|\[([^\]]+)\]\(([^)\s]*)\)/g, at = 0, m;
+      var re = /`([^`]+)`|\*\*(.+?)\*\*(?!\*)|\*(?![\s*])([^*]+?)\*|_(?![\s_])([^_]+?)_(?!\w)|\[([^\]]+)\]\(([^)\s]*)\)/g, at = 0, m;
       while ((m = re.exec(text))) {
         // An underscore inside a name, like move_permit, is not italic.
         if (m[4] && /\w/.test(text.charAt(m.index - 1))) { re.lastIndex = m.index + 1; continue; }
@@ -1462,7 +1505,7 @@
         } else if (!l.trim()) {
           para = null;
         } else if ((m = /^#{1,6}\s+(.*)$/.exec(l))) {
-          var h = el('p', 'head');
+          var h = el('h4');
           inline(m[1], h);
           into.appendChild(h);
           flat();
@@ -1493,8 +1536,92 @@
       return d;
     }
 
-    // A note: shown with its formatting, and typed as plain text when you
-    // press it.
+    // The way back: a formatted note as Markdown, which is how it is kept.
+    function words(node) {
+      // Pieces of text with their look, so neighbours that look the same
+      // are written as one.
+      var runs = [];
+      (function walk(n, look) {
+        if (n.nodeType === 3) {
+          var t = n.nodeValue.replace(/\u200b/g, '').replace(/[\u00a0\n]/g, ' ');
+          var last = runs[runs.length - 1];
+          if (!t) return;
+          if (last && last.look === look) last.text += t;
+          else runs.push({ text: t, look: look });
+          return;
+        }
+        if (n.nodeType !== 1 || LISTS.test(n.tagName)) return;
+        if (n.tagName === 'BR') { runs.push({ text: '\n', look: '' }); return; }
+        var css = n.style, now = look;
+        function on(k, yes) { now = now.replace(k, '') + (yes ? k : ''); }
+        if (/^(B|STRONG)$/.test(n.tagName)) on('b', true);
+        if (/^(I|EM)$/.test(n.tagName)) on('i', true);
+        if (css.fontWeight) on('b', css.fontWeight === 'bold' || +css.fontWeight >= 600);
+        if (css.fontStyle) on('i', css.fontStyle === 'italic');
+        if (n.tagName === 'CODE') now = 'c';
+        if (n.tagName === 'A') now = 'a' + n.getAttribute('href');
+        now = /^[bi]+$/.test(now) ? now.split('').sort().join('') : now;
+        Array.prototype.forEach.call(n.childNodes, function (k) { walk(k, now); });
+      })(node, '');
+      return runs.map(function (r) {
+        var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(r.text), sign = r.look === 'c' ? '`' : { b: '**', i: '*', bi: '***' }[r.look] || '';
+        if (!m[2] || !r.look) return r.text;
+        return m[1] + (r.look.charAt(0) === 'a' ? '[' + m[2] + '](' + r.look.slice(1) + ')' : sign + m[2] + sign) + m[3];
+      }).join('').replace(/[ \t]+\n/g, '\n').replace(/\s+$/, '');
+    }
+    var LISTS = /^(UL|OL)$/, BLOCKS = /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TABLE|HR)$/;
+    function markdown(node) {
+      var out = [], loose = null;
+      function end() {
+        if (!loose) return;
+        var t = words(loose);
+        if (t.trim()) out.push(t);
+        loose = null;
+      }
+      Array.prototype.forEach.call(node.childNodes, function (n) {
+        if (!BLOCKS.test(n.tagName || '')) {
+          (loose = loose || el('p')).appendChild(n.cloneNode(true));
+          return;
+        }
+        end();
+        var tag = n.tagName, t;
+        if (LISTS.test(tag)) t = listed(n);
+        else if (tag === 'PRE') t = '```\n' + n.textContent.replace(/\n$/, '') + '\n```';
+        else if (tag === 'HR') t = '---';
+        else if (tag === 'BLOCKQUOTE') t = markdown(n).replace(/^/gm, '> ');
+        else if (tag === 'TABLE') {
+          t = Array.prototype.map.call(n.rows, function (row, i) {
+            var c = Array.prototype.map.call(row.cells, function (d) { return words(d).replace(/\n/g, ' '); });
+            return '| ' + c.join(' | ') + ' |' + (i ? '' : '\n|' + c.map(function () { return '---|'; }).join(''));
+          }).join('\n');
+        } else if (/^H/.test(tag)) {
+          t = words(n).replace(/\*\*/g, '').replace(/\n/g, ' ');
+          if (t.trim()) t = '## ' + t;
+        } else t = markdown(n);
+        if (t.trim()) out.push(t);
+      });
+      end();
+      return out.join('\n\n');
+    }
+    function listed(list) {
+      var n = list.start || 1, out = [];
+      Array.prototype.forEach.call(list.children, function (li) {
+        // Some browsers put an inner list beside the item, not in it.
+        if (LISTS.test(li.tagName)) { out.push(listed(li).replace(/^/gm, '   ')); return; }
+        var sign = list.tagName === 'OL' ? n++ + '. ' : '- ';
+        out.push(sign + words(li).replace(/\n/g, '\n   '));
+        (function inner(at) {
+          Array.prototype.forEach.call(at.children, function (k) {
+            if (LISTS.test(k.tagName)) out.push(listed(k).replace(/^/gm, '   '));
+            else inner(k);
+          });
+        })(li);
+      });
+      return out.join('\n');
+    }
+
+    // A note. What you type looks the way it will look, and Markdown signs
+    // turn into their look as soon as they are complete.
     var pressing = false, afterPress = [];
     document.addEventListener('pointerdown', function () { pressing = true; }, true);
     ['pointerup', 'pointercancel'].forEach(function (n) {
@@ -1504,99 +1631,137 @@
         setTimeout(function () { afterPress.splice(0).forEach(function (f) { f(); }); }, 0);
       }, true);
     });
-    function put(t, from, to, text) {
-      t.focus();
-      t.setSelectionRange(from, to);
-      // Keeps Ctrl+Z working. Older browsers get the plain way.
-      if (!document.execCommand('insertText', false, text)) {
-        t.setRangeText(text, from, to, 'end');
-        t.dispatchEvent(new Event('input'));
-      }
+    function run(what, value) { return document.execCommand(what, false, value); }
+    function isOn(what) { try { return document.queryCommandState(what); } catch (e) { return false; } }
+    // Selects from a spot to the caret, inside one piece of text.
+    function reach(node, from, to) {
+      var g = document.createRange();
+      g.setStart(node, from);
+      g.setEnd(node, to);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(g);
     }
-    function wrapWith(t, sign) {
-      var a = t.selectionStart, b = t.selectionEnd, v = t.value, n = sign.length;
-      while (a < b && /\s/.test(v.charAt(a))) a++;
-      while (b > a && /\s/.test(v.charAt(b - 1))) b--;
-      var words = v.slice(a, b);
-      if (v.slice(a - n, a) === sign && v.slice(b, b + n) === sign && (n > 1 || v.charAt(a - 2) !== sign)) {
-        put(t, a - n, b + n, words);
-        t.setSelectionRange(a - n, b - n);
-      } else {
-        put(t, a, b, sign + words + sign);
-        t.setSelectionRange(a + n, b + n);
+    function autoLook(ed) {
+      var sel = window.getSelection(), node = sel.anchorNode, at = sel.anchorOffset, m;
+      if (!sel.isCollapsed || !node || node.nodeType !== 3 || !ed.contains(node)) return;
+      var up = node.parentElement, before = node.nodeValue.slice(0, at);
+      if (up.closest('pre, code')) return;
+      // A sign at the start of a line: a list or a heading.
+      if (!node.previousSibling && (up === ed || /^(P|DIV)$/.test(up.tagName)) && !up.closest('li, blockquote, td') &&
+        (m = /^\u200b?(?:([-*+])|1[.)]|(#{1,3}))[ \u00a0]$/.exec(before))) {
+        reach(node, 0, at);
+        run('delete');
+        if (m[2]) run('formatBlock', 'h4');
+        else run(m[1] ? 'insertUnorderedList' : 'insertOrderedList');
+        return;
       }
-    }
-    function listLines(t) {
-      var v = t.value, a = v.lastIndexOf('\n', t.selectionStart - 1) + 1, b = v.indexOf('\n', t.selectionEnd);
-      if (b < 0) b = v.length;
-      var lines = v.slice(a, b).split('\n');
-      var on = lines.every(function (l) { return /^\s*- /.test(l); });
-      put(t, a, b, lines.map(function (l) { return on ? l.replace(/^(\s*)- /, '$1') : '- ' + l; }).join('\n'));
+      // A sign that closes: bold, italic or code.
+      m = /(^|[^*])(\*\*)([^*\s](?:[^*]*[^*\s])?)\*\*$/.exec(before) || /(^|[^*])(\*)([^*\s](?:[^*]*[^*\s])?)\*$/.exec(before) || /(^|[^`])(`)([^`]+)`$/.exec(before);
+      if (!m) return;
+      var box = el('div');
+      box.appendChild(el({ '**': 'b', '*': 'i', '`': 'code' }[m[2]], '', m[3]));
+      reach(node, m.index + m[1].length, at);
+      // The empty letter behind it keeps the next words plain.
+      run('insertHTML', box.innerHTML + '\u200b');
     }
     function note(cls, label, hint, value, change) {
-      var box = el('div', 'note'), view = el('div', 'md view ' + cls), bar = el('div', 'bar');
-      var t = field(cls, label, hint, value, change);
-      view.tabIndex = 0;
+      var box = el('div', 'note'), bar = el('div', 'bar'), ed = el('div', 'md edit ' + cls), edited = false;
+      ed.contentEditable = 'true';
+      ed.setAttribute('role', 'textbox');
+      ed.setAttribute('aria-multiline', 'true');
+      ed.setAttribute('aria-label', label);
+      ed.setAttribute('data-hint', hint);
+      function hinted() {
+        ed.classList.toggle('empty', !ed.textContent.replace(/\u200b/g, '') && !ed.querySelector('ul, ol, h4, table, pre, hr'));
+      }
       function show() {
-        bar.hidden = true;
-        var empty = !t.value.trim();
-        view.hidden = empty;
-        t.hidden = !empty;
-        view.textContent = '';
-        if (!empty) rich(t.value, view);
+        ed.textContent = '';
+        rich(value, ed);
+        if (!ed.firstChild) ed.appendChild(el('p')).appendChild(el('br'));
+        edited = false;
+        hinted();
+      }
+      function look() {
+        each('.fmt', function (k) { k.setAttribute('aria-pressed', isOn(k._what) ? 'true' : 'false'); }, bar);
       }
       box._edit = function () {
-        view.hidden = true;
-        t.hidden = false;
-        grow(t);
-        t.focus({ preventScroll: true });
-        t.setSelectionRange(t.value.length, t.value.length);
+        ed.focus({ preventScroll: true });
+        var sel = window.getSelection();
+        sel.selectAllChildren(ed);
+        sel.collapseToEnd();
       };
-      view.setAttribute('aria-label', label + '. Press Enter to edit.');
-      view.addEventListener('click', function (e) {
-        if (!e.target.closest('a') && window.getSelection().isCollapsed) box._edit();
+      ed.addEventListener('focus', function () {
+        run('defaultParagraphSeparator', 'p');
+        run('styleWithCSS', false);
+        bar.hidden = false;
+        look();
       });
-      view.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && e.target === view) { e.preventDefault(); box._edit(); }
-      });
-      t.addEventListener('focus', function () { bar.hidden = false; });
+      function done() {
+        bar.hidden = true;
+        // Signs that were pasted or typed in pieces get their look now.
+        if (edited) show();
+      }
       // Pressing a button ends the typing. Wait until the press is over, or
       // the button moves away from under it.
-      t.addEventListener('blur', function () {
-        if (!pressing) return show();
-        afterPress.push(function () { if (document.activeElement !== t) show(); });
+      ed.addEventListener('blur', function () {
+        if (!pressing) return done();
+        afterPress.push(function () { if (document.activeElement !== ed) done(); });
       });
-      t.addEventListener('keydown', function (e) {
-        var key = e.key.toLowerCase();
-        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (key === 'b' || key === 'i')) {
-          e.preventDefault();
-          wrapWith(t, key === 'b' ? '**' : '*');
-        } else if (e.key === 'Escape') {
-          // Done typing. The panel stays open.
-          e.stopPropagation();
-          t.blur();
-        } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && t.selectionStart === t.selectionEnd) {
-          // The next line of a list starts itself. An empty one ends it.
-          var at = t.selectionStart, from = t.value.lastIndexOf('\n', at - 1) + 1;
-          var m = /^(\s*)(?:([-*+])|(\d+)([.)]))\s+(.*)$/.exec(t.value.slice(from, at));
-          if (!m) return;
-          e.preventDefault();
-          if (!m[5].trim()) put(t, from, at, '');
-          else put(t, at, at, '\n' + m[1] + (m[2] || +m[3] + 1 + m[4]) + ' ');
+      var busy = false;
+      ed.addEventListener('input', function (e) {
+        if (busy) return;
+        if (e.inputType === 'insertText' && !e.isComposing) {
+          busy = true;
+          autoLook(ed);
+          busy = false;
         }
+        // Everything was deleted: start clean, with no old look left over.
+        if (!ed.firstChild) { ed.appendChild(el('p')).appendChild(el('br')); window.getSelection().collapse(ed.firstChild, 0); }
+        edited = true;
+        hinted();
+        look();
+        change(value = markdown(ed));
       });
-      [['B', 'Bold', function () { wrapWith(t, '**'); }], ['I', 'Italic', function () { wrapWith(t, '*'); }], ['List', 'List', function () { listLines(t); }]]
-        .forEach(function (b) {
-          var k = button('fmt ' + b[1].toLowerCase(), b[0], b[2]);
-          k.setAttribute('aria-label', b[1]);
-          k.title = b[1];
-          bar.appendChild(k);
+      // Only looks that can be kept.
+      ed.addEventListener('beforeinput', function (e) {
+        if (/^format(?!Bold|Italic|Remove)/.test(e.inputType)) e.preventDefault();
+      });
+      ed.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var text = e.clipboardData.getData('text/plain').replace(/\r/g, ''), made = el('div');
+        rich(text, made);
+        if (window.getSelection().anchorNode.parentElement.closest('pre')) run('insertText', text);
+        else run('insertHTML', made.children.length === 1 && made.firstChild.tagName === 'P' ? made.firstChild.innerHTML : made.innerHTML);
+      });
+      ed.addEventListener('drop', function (e) { e.preventDefault(); });
+      ed.addEventListener('click', function (e) {
+        var a = e.target.closest('a');
+        if (a && window.getSelection().isCollapsed) window.open(a.href, '_blank', 'noopener');
+      });
+      ed.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        // Done typing. The panel stays open.
+        e.stopPropagation();
+        ed.blur();
+      });
+      ed._look = look;
+      [['B', 'Bold', 'bold'], ['I', 'Italic', 'italic'], ['List', 'List', 'insertUnorderedList']].forEach(function (b) {
+        var k = button('fmt ' + b[1].toLowerCase(), b[0], function () {
+          if (document.activeElement !== ed) box._edit();
+          run(b[2]);
+          look();
         });
+        k._what = b[2];
+        k.setAttribute('aria-label', b[1]);
+        k.title = b[1];
+        bar.appendChild(k);
+      });
       // Pressing a button must not end the typing.
       bar.addEventListener('pointerdown', function (e) { e.preventDefault(); });
       bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
-      box.appendChild(view);
-      box.appendChild(t);
+      bar.hidden = true;
+      box.appendChild(ed);
       box.appendChild(bar);
       show();
       return box;
@@ -1695,7 +1860,7 @@
         if (p.page) {
           var a = el('a', '', p.title);
           a.href = '#/' + p.id;
-          a.addEventListener('click', function () { all = false; if (here === p.page) draw(); });
+          a.addEventListener('click', function () { all = false; fill(false); if (here === p.page) draw(); });
           h.appendChild(a);
         } else h.textContent = p.title;
         body.appendChild(h);
@@ -1724,6 +1889,7 @@
           top.appendChild(b);
         });
       } else top.appendChild(el('b', '', 'Notes'));
+      top.appendChild(button('link size', full ? 'Smaller' : 'Full screen', function () { fill(!full); }));
       top.appendChild(button('link', 'Close', function () { close(); opener.focus(); }));
       body.textContent = '';
       form.hidden = tab !== 'chat';
@@ -1732,7 +1898,6 @@
         hangUp();
         shown = notesNow();
         if (all) drawAll(); else drawNotes();
-        each('textarea', function (t) { if (!t.hidden) grow(t); }, body);
       }
     }
     onPage = function () { unpick(); all = false; asking = ''; draw(); body.scrollTop = 0; };
@@ -1797,6 +1962,8 @@
     }
     var settle = 0;
     document.addEventListener('selectionchange', function () {
+      var typing = document.activeElement;
+      if (typing && typing._look) typing._look();
       clearTimeout(settle);
       settle = setTimeout(function () {
         near = picked();
@@ -1962,10 +2129,11 @@
       }
       var page = here;
       var t = field('', 'Your question', asking ? 'What do you want to know about it?' : 'Ask about this page', drafts[page.id] || '', function (v) { drafts[page.id] = v; });
-      form.appendChild(t);
-      var go = el('button', 'btn', 'Ask');
+      var row = el('div', 'askrow'), go = el('button', 'btn', 'Ask');
       go.type = 'submit';
-      form.appendChild(go);
+      row.appendChild(t);
+      row.appendChild(go);
+      form.appendChild(row);
       t.addEventListener('keydown', function (e) {
         // On a touch screen, Enter makes a new line.
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
