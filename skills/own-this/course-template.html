@@ -334,16 +334,32 @@
   .item .acts { display: flex; gap: 18px; margin-top: 4px; }
   .item.now { background: color-mix(in srgb, var(--hl) 26%, transparent); box-shadow: 0 0 0 10px color-mix(in srgb, var(--hl) 26%, transparent); border-top-color: transparent; border-radius: 2px; }
   .desk .allnotes { margin-top: 22px; }
-  .item .kept { white-space: pre-wrap; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .kept { margin: 0 0 12px; }
   .turn { margin: 0 0 26px; }
   .turn .asked { background: var(--page); border-radius: var(--r-m); padding: 12px 15px; margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .turn .asked .quote { font-size: 14.5px; color: var(--ink-2); white-space: normal; margin-bottom: 8px; }
-  .turn .said { overflow-wrap: anywhere; }
-  .turn .said p, .turn .said ul, .turn .said ol { margin: 0 0 11px; }
-  .turn .said ul, .turn .said ol { padding-left: 21px; }
-  .turn .said code { font-size: .88em; background: var(--line); padding: 1px 5px; border-radius: 5px; }
-  .turn .said pre { background: var(--code); color: var(--code-ink); border-radius: var(--r-s); padding: 11px 13px; margin: 0 0 11px; font-size: 13.5px; white-space: pre-wrap; }
-  .turn .said pre code { background: none; padding: 0; }
+  .md { overflow-wrap: anywhere; }
+  .md p, .md ul, .md ol, .md pre, .md blockquote, .md .wide { margin: 0 0 11px; }
+  .md > :last-child, .md blockquote > :last-child { margin-bottom: 0; }
+  .md ul, .md ol { padding-left: 21px; }
+  .md li { margin-bottom: 4px; }
+  .md li > ul, .md li > ol { margin: 4px 0 0; }
+  .md .head { font-weight: 700; }
+  .md code { font-size: .88em; background: var(--line); padding: 1px 5px; border-radius: 5px; }
+  .md pre { background: var(--code); color: var(--code-ink); border-radius: var(--r-s); padding: 11px 13px; font-size: 13.5px; white-space: pre-wrap; }
+  .md pre code { background: none; padding: 0; }
+  .md blockquote { border-left: 3px solid var(--wire); padding-left: 12px; color: var(--ink-2); }
+  .md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+  .md .wide { overflow-x: auto; }
+  .md table { border-collapse: collapse; font-size: 14.5px; line-height: 1.4; }
+  .md th, .md td { text-align: left; vertical-align: top; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); overflow-wrap: normal; }
+  .turn .said { margin-bottom: 8px; }
+  .note { margin-bottom: 4px; }
+  .note .view { background: var(--page); border: 2px solid transparent; border-radius: var(--r-m); padding: 11px 13px; line-height: 1.5; cursor: text; }
+  .note .bar { display: flex; gap: 4px; margin-top: 6px; }
+  .note .fmt { border: 0; background: none; color: var(--ink-2); min-width: 38px; height: 36px; padding: 0 11px; border-radius: var(--r-s); font: 600 15px var(--sans); }
+  .note .fmt:hover { background: var(--page); color: var(--ink); }
+  .note .fmt.bold { font-weight: 800; } .note .fmt.italic { font-style: italic; }
   .turn .state { color: var(--ink-2); font-size: 15px; margin: 0; }
   .turn .acts { display: flex; gap: 18px; }
   .ask { border-top: 1px solid var(--line); padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); }
@@ -1376,6 +1392,216 @@
       t.addEventListener('input', function () { grow(t); change(t.value); });
       return t;
     }
+    // Notes and answers are light Markdown: bold, italic, code, links,
+    // lists, quotes, headings, tables. Built as elements, never as HTML.
+    function inline(text, into) {
+      var re = /`([^`]+)`|\*\*(.+?)\*\*|\*(?![\s*])([^*]+?)\*|_(?![\s_])([^_]+?)_(?!\w)|\[([^\]]+)\]\(([^)\s]*)\)/g, at = 0, m;
+      while ((m = re.exec(text))) {
+        // An underscore inside a name, like move_permit, is not italic.
+        if (m[4] && /\w/.test(text.charAt(m.index - 1))) { re.lastIndex = m.index + 1; continue; }
+        into.appendChild(document.createTextNode(text.slice(at, m.index)));
+        var part;
+        if (m[1]) part = el('code', '', m[1]);
+        else if (m[2]) inline(m[2], part = el('b'));
+        else if (m[3] || m[4]) inline(m[3] || m[4], part = el('i'));
+        else if (/^https?:\/\//i.test(m[6])) {
+          part = el('a', '', m[5]);
+          part.href = m[6];
+          part.target = '_blank';
+          part.rel = 'noopener noreferrer';
+        } else part = document.createTextNode(m[5]);
+        into.appendChild(part);
+        at = m.index + m[0].length;
+      }
+      into.appendChild(document.createTextNode(text.slice(at)));
+    }
+    function cells(l) {
+      return l.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); });
+    }
+    function rich(text, into) {
+      var lines = text.split('\n'), lists = [], para = null, m;
+      function flat() { lists = []; para = null; }
+      for (var i = 0; i < lines.length; i++) {
+        var l = lines[i];
+        if (/^\s*```/.test(l)) {
+          var code = [];
+          while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]);
+          var pre = el('pre');
+          pre.appendChild(el('code', '', code.join('\n')));
+          into.appendChild(pre);
+          flat();
+        } else if (/\|/.test(l) && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1] || '') && /\|/.test(lines[i + 1])) {
+          var wrap = el('div', 'wide'), table = el('table');
+          [l].concat((function () { var rows = []; i++; while (i + 1 < lines.length && /\|/.test(lines[i + 1])) rows.push(lines[++i]); return rows; })())
+            .forEach(function (row, n) {
+              var tr = el('tr');
+              cells(row).forEach(function (c) { var td = el(n ? 'td' : 'th'); inline(c, td); tr.appendChild(td); });
+              table.appendChild(tr);
+            });
+          wrap.appendChild(table);
+          into.appendChild(wrap);
+          flat();
+        } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) {
+          into.appendChild(el('hr'));
+          flat();
+        } else if ((m = /^(\s*)(?:([-*+])|(\d+)[.)])\s+(.*)$/.exec(l))) {
+          var deep = m[1].length, kind = m[2] ? 'UL' : 'OL';
+          while (lists.length && lists[lists.length - 1].deep > deep) lists.pop();
+          var top = lists[lists.length - 1];
+          if (top && top.deep === deep && top.el.tagName !== kind) { lists.pop(); top = lists[lists.length - 1]; }
+          if (!top || top.deep < deep) {
+            var list = el(kind);
+            if (m[3]) list.start = +m[3];
+            (top ? top.el.lastChild : into).appendChild(list);
+            lists.push(top = { el: list, deep: deep });
+          }
+          var li = el('li');
+          inline(m[4], li);
+          top.el.appendChild(li);
+          para = null;
+        } else if (!l.trim()) {
+          para = null;
+        } else if ((m = /^#{1,6}\s+(.*)$/.exec(l))) {
+          var h = el('p', 'head');
+          inline(m[1], h);
+          into.appendChild(h);
+          flat();
+        } else if (/^\s*>/.test(l)) {
+          var said = [];
+          for (; i < lines.length && /^\s*>/.test(lines[i]); i++) said.push(lines[i].replace(/^\s*>\s?/, ''));
+          i--;
+          var q = el('blockquote');
+          rich(said.join('\n'), q);
+          into.appendChild(q);
+          flat();
+        } else if (lists.length && /^\s+/.test(l)) {
+          // More words for the list item above.
+          var item = lists[lists.length - 1].el.lastChild;
+          item.appendChild(el('br'));
+          inline(l.trim(), item);
+        } else {
+          lists = [];
+          if (para) para.appendChild(el('br'));
+          else { para = el('p'); into.appendChild(para); }
+          inline(l, para);
+        }
+      }
+    }
+    function formatted(cls, text) {
+      var d = el('div', 'md' + (cls ? ' ' + cls : ''));
+      rich(text, d);
+      return d;
+    }
+
+    // A note: shown with its formatting, and typed as plain text when you
+    // press it.
+    var pressing = false, afterPress = [];
+    document.addEventListener('pointerdown', function () { pressing = true; }, true);
+    ['pointerup', 'pointercancel'].forEach(function (n) {
+      document.addEventListener(n, function () {
+        pressing = false;
+        // After the click itself.
+        setTimeout(function () { afterPress.splice(0).forEach(function (f) { f(); }); }, 0);
+      }, true);
+    });
+    function put(t, from, to, text) {
+      t.focus();
+      t.setSelectionRange(from, to);
+      // Keeps Ctrl+Z working. Older browsers get the plain way.
+      if (!document.execCommand('insertText', false, text)) {
+        t.setRangeText(text, from, to, 'end');
+        t.dispatchEvent(new Event('input'));
+      }
+    }
+    function wrapWith(t, sign) {
+      var a = t.selectionStart, b = t.selectionEnd, v = t.value, n = sign.length;
+      while (a < b && /\s/.test(v.charAt(a))) a++;
+      while (b > a && /\s/.test(v.charAt(b - 1))) b--;
+      var words = v.slice(a, b);
+      if (v.slice(a - n, a) === sign && v.slice(b, b + n) === sign && (n > 1 || v.charAt(a - 2) !== sign)) {
+        put(t, a - n, b + n, words);
+        t.setSelectionRange(a - n, b - n);
+      } else {
+        put(t, a, b, sign + words + sign);
+        t.setSelectionRange(a + n, b + n);
+      }
+    }
+    function listLines(t) {
+      var v = t.value, a = v.lastIndexOf('\n', t.selectionStart - 1) + 1, b = v.indexOf('\n', t.selectionEnd);
+      if (b < 0) b = v.length;
+      var lines = v.slice(a, b).split('\n');
+      var on = lines.every(function (l) { return /^\s*- /.test(l); });
+      put(t, a, b, lines.map(function (l) { return on ? l.replace(/^(\s*)- /, '$1') : '- ' + l; }).join('\n'));
+    }
+    function note(cls, label, hint, value, change) {
+      var box = el('div', 'note'), view = el('div', 'md view ' + cls), bar = el('div', 'bar');
+      var t = field(cls, label, hint, value, change);
+      view.tabIndex = 0;
+      function show() {
+        bar.hidden = true;
+        var empty = !t.value.trim();
+        view.hidden = empty;
+        t.hidden = !empty;
+        view.textContent = '';
+        if (!empty) rich(t.value, view);
+      }
+      box._edit = function () {
+        view.hidden = true;
+        t.hidden = false;
+        grow(t);
+        t.focus({ preventScroll: true });
+        t.setSelectionRange(t.value.length, t.value.length);
+      };
+      view.setAttribute('aria-label', label + '. Press Enter to edit.');
+      view.addEventListener('click', function (e) {
+        if (!e.target.closest('a') && window.getSelection().isCollapsed) box._edit();
+      });
+      view.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target === view) { e.preventDefault(); box._edit(); }
+      });
+      t.addEventListener('focus', function () { bar.hidden = false; });
+      // Pressing a button ends the typing. Wait until the press is over, or
+      // the button moves away from under it.
+      t.addEventListener('blur', function () {
+        if (!pressing) return show();
+        afterPress.push(function () { if (document.activeElement !== t) show(); });
+      });
+      t.addEventListener('keydown', function (e) {
+        var key = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (key === 'b' || key === 'i')) {
+          e.preventDefault();
+          wrapWith(t, key === 'b' ? '**' : '*');
+        } else if (e.key === 'Escape') {
+          // Done typing. The panel stays open.
+          e.stopPropagation();
+          t.blur();
+        } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && t.selectionStart === t.selectionEnd) {
+          // The next line of a list starts itself. An empty one ends it.
+          var at = t.selectionStart, from = t.value.lastIndexOf('\n', at - 1) + 1;
+          var m = /^(\s*)(?:([-*+])|(\d+)([.)]))\s+(.*)$/.exec(t.value.slice(from, at));
+          if (!m) return;
+          e.preventDefault();
+          if (!m[5].trim()) put(t, from, at, '');
+          else put(t, at, at, '\n' + m[1] + (m[2] || +m[3] + 1 + m[4]) + ' ');
+        }
+      });
+      [['B', 'Bold', function () { wrapWith(t, '**'); }], ['I', 'Italic', function () { wrapWith(t, '*'); }], ['List', 'List', function () { listLines(t); }]]
+        .forEach(function (b) {
+          var k = button('fmt ' + b[1].toLowerCase(), b[0], b[2]);
+          k.setAttribute('aria-label', b[1]);
+          k.title = b[1];
+          bar.appendChild(k);
+        });
+      // Pressing a button must not end the typing.
+      bar.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+      bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      box.appendChild(view);
+      box.appendChild(t);
+      box.appendChild(bar);
+      show();
+      return box;
+    }
+
     function titleOf(page) {
       var h = page.querySelector('h1');
       return h ? h.textContent : page.id;
@@ -1400,7 +1626,7 @@
         row.appendChild(q);
       }
       if (m.asked) row.appendChild(el('p', 'q0', m.asked));
-      row.appendChild(field('', 'Your note', 'Add a note', m.note || '', function (v) {
+      row.appendChild(note('', 'Your note', 'Add a note', m.note || '', function (v) {
         // Removed on another device a moment ago: typing here brings it back.
         if (!state.marks[id]) state.marks[id] = m;
         state.marks[id].note = v;
@@ -1416,7 +1642,7 @@
     function drawNotes() {
       body.appendChild(el('h3', '', 'My short version'));
       var key = 'my:' + here.id;
-      body.appendChild(field('mine', 'My short version', 'This page in your own words', state.text[key] || '', function (v) {
+      body.appendChild(note('mine', 'My short version', 'This page in your own words', state.text[key] || '', function (v) {
         state.text[key] = v;
         changed('t:' + key);
       }));
@@ -1473,12 +1699,12 @@
           h.appendChild(a);
         } else h.textContent = p.title;
         body.appendChild(h);
-        if (state.text['my:' + p.id]) body.appendChild(el('p', 'kept', state.text['my:' + p.id]));
+        if (state.text['my:' + p.id]) body.appendChild(formatted('kept', state.text['my:' + p.id]));
         ofPage(p.id).forEach(function (k) {
           var m = state.marks[k], box = el('div', 'item');
           if (m.quote) box.appendChild(el('div', 'quote', m.quote));
           if (m.asked) box.appendChild(el('p', 'q0', m.asked));
-          if (m.note) box.appendChild(el('p', 'kept', m.note));
+          if (m.note) box.appendChild(formatted('kept', m.note));
           body.appendChild(box);
         });
       });
@@ -1506,7 +1732,7 @@
         hangUp();
         shown = notesNow();
         if (all) drawAll(); else drawNotes();
-        each('textarea', grow, body);
+        each('textarea', function (t) { if (!t.hidden) grow(t); }, body);
       }
     }
     onPage = function () { unpick(); all = false; asking = ''; draw(); body.scrollTop = 0; };
@@ -1565,7 +1791,7 @@
         r.classList.toggle('now', on);
         if (!on) return;
         r.scrollIntoView({ block: 'center' });
-        if (write) r.querySelector('textarea').focus({ preventScroll: true });
+        if (write) r.querySelector('.note')._edit();
         setTimeout(function () { r.classList.remove('now'); }, 2500);
       }, body);
     }
@@ -1644,47 +1870,6 @@
       };
     }
 
-    // Answers come as light Markdown. Built as elements, never as HTML.
-    function inline(text, into) {
-      var re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\([^)]*\)/g, at = 0, m;
-      while ((m = re.exec(text))) {
-        into.appendChild(document.createTextNode(text.slice(at, m.index)));
-        if (m[1]) into.appendChild(el('b', '', m[1]));
-        else if (m[2]) into.appendChild(el('code', '', m[2]));
-        else into.appendChild(document.createTextNode(m[3]));
-        at = m.index + m[0].length;
-      }
-      into.appendChild(document.createTextNode(text.slice(at)));
-    }
-    function rich(text, into) {
-      var list = null, para = null, fence = null;
-      text.split('\n').forEach(function (l) {
-        if (/^\s*```/.test(l)) {
-          if (fence) fence = null;
-          else { var pre = el('pre'); fence = el('code'); pre.appendChild(fence); into.appendChild(pre); }
-          list = para = null;
-          return;
-        }
-        if (fence) { fence.appendChild(document.createTextNode(l + '\n')); return; }
-        var m = /^\s*(?:([-*])|\d+[.)])\s+(.*)$/.exec(l);
-        if (m) {
-          var kind = m[1] ? 'UL' : 'OL';
-          if (!list || list.tagName !== kind) { list = el(kind); into.appendChild(list); }
-          var li = el('li');
-          inline(m[2], li);
-          list.appendChild(li);
-          para = null;
-          return;
-        }
-        if (!l.trim()) { para = null; if (list) list._gap = true; return; }
-        list = null;
-        var h = /^#+\s+(.*)$/.exec(l);
-        if (h) { var b = el('p'); b.appendChild(el('b', '', h[1])); into.appendChild(b); para = null; return; }
-        if (para) para.appendChild(document.createTextNode(' '));
-        else { para = el('p'); into.appendChild(para); }
-        inline(l, para);
-      });
-    }
     // The newest answer moves up as it grows, until its question is at the
     // top. Then it stays, so a long answer is read from its start.
     function settleAt(was) {
@@ -1727,7 +1912,7 @@
         if (t.quote) q.appendChild(el('div', 'quote', t.quote));
         q.appendChild(document.createTextNode(t.question));
         box.appendChild(q);
-        box.appendChild(el('div', 'said'));
+        box.appendChild(el('div', 'said md'));
         var acts = el('div', 'acts');
         if (t.state === 'done') {
           var kept = Object.keys(state.marks).some(function (k) { return state.marks[k].from === t.id; });
