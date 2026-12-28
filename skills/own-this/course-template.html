@@ -359,7 +359,7 @@
   .note .edit:focus { outline: 0; border-color: var(--ink); }
   .note .edit.empty::before { content: attr(data-hint); position: absolute; color: var(--ink-2); pointer-events: none; }
   .note .edit a { cursor: pointer; }
-  .note .bar { display: flex; gap: 4px; padding: 6px 0; position: sticky; bottom: 0; background: var(--surface); }
+  .note .bar { display: flex; gap: 4px; padding: 6px 0; position: sticky; bottom: -20px; background: var(--surface); }
   .note .bar[hidden] { display: none; }
   .note .fmt { border: 0; background: none; color: var(--ink-2); min-width: 38px; height: 36px; padding: 0 11px; border-radius: var(--r-s); font: 600 15px var(--sans); }
   .note .fmt:hover { background: var(--page); color: var(--ink); }
@@ -397,14 +397,15 @@
   }
   .desk-full, .desk-full body { overflow: hidden; }
   .desk-full .desk { position: fixed; z-index: 30; inset: 0; width: auto; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
-  .desk-full .desk .top, .desk-full .desk .body, .desk-full .ask { padding-left: max(20px, calc(50% - 360px)); padding-right: max(20px, calc(50% - 360px)); }
+  .desk-full .desk .top, .desk-full .desk .body, .desk-full .ask, .desk-lock .desk .top, .desk-lock .desk .body, .desk-lock .ask { padding-left: max(20px, calc(50% - 360px)); padding-right: max(20px, calc(50% - 360px)); }
   .desk-full .desk .edit.mine { min-height: min(46dvh, 420px); }
   .desk-typing .desk .edit.mine { min-height: 104px; }
-  .desk-typing .desk { bottom: auto; border-radius: 0; }
   .desk-typing .desk .top { padding-top: 10px; padding-bottom: 8px; }
   .desk-typing .ask { padding-top: 10px; padding-bottom: 10px; }
-  /* The strip behind the phone's own bars, so the page does not show there. */
-  @media (max-width: 1180px) { .desk::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 100vh; background: var(--surface); } }
+  /* Phones and tablets: the page is away, only the panel is left. */
+  .desk-lock, .desk-lock body { height: 100%; overflow: hidden; background: var(--surface); }
+  .desk-lock .shell > :not(.desk), .desk-lock .deskopen { display: none; }
+  .desk-lock .desk { position: absolute; inset: 0 0 auto 0; width: auto; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
   @media print { .desk, .deskopen, .picker { display: none; } }
 </style>
 </head>
@@ -1386,18 +1387,79 @@
       each('textarea', grow, form);
       fit();
     }
-    // With the keyboard of a phone up, the panel fills what is left of the
-    // screen. Else the browser pushes it half out of view.
-    var eye = window.visualViewport;
+    // On a phone or tablet, typing and full screen take the page away, not
+    // just cover it. Else the browser scrolls the page to reach the box, the
+    // panel jumps, and the page shows through behind the keyboard.
+    var eye = window.visualViewport, locked = false, keptY = 0, spare = 0, going = null, since = 0;
+    function touch() { return window.innerWidth <= 1180 && window.matchMedia('(pointer: coarse)').matches; }
+    function isBox(n) { return !!n && desk.contains(n) && (n.tagName === 'TEXTAREA' || n.isContentEditable); }
     function fit() {
-      var typing = !!eye && isOpen() && desk.contains(document.activeElement) && window.innerWidth <= 1180 &&
-        eye.scale < 1.05 && document.documentElement.clientHeight - eye.height > 150;
+      var typing = isOpen() && touch() && (!!going || isBox(document.activeElement));
+      var lock = isOpen() && touch() && (full || typing);
+      var end = body.scrollHeight - body.scrollTop - body.clientHeight;
+      if (lock && !locked) keptY = window.scrollY;
+      root.classList.toggle('desk-lock', lock);
       root.classList.toggle('desk-typing', typing);
-      desk.style.top = typing ? Math.max(0, eye.offsetTop) + 'px' : '';
-      desk.style.height = typing ? eye.height + 'px' : '';
+      if (typing && eye && eye.scale < 1.05) {
+        var tall = document.documentElement.clientHeight;
+        // The keyboard says how much it leaves only after it is up. Until
+        // then, use what it left last time, or about half.
+        if (tall - eye.height > 150) spare = eye.height;
+        else if (Date.now() - since > 900) spare = tall;
+        desk.style.height = Math.min(tall, spare || tall / 2) + 'px';
+        desk.style.top = eye.offsetTop ? eye.offsetTop + 'px' : '';
+        if (eye.offsetTop || window.scrollY) window.scrollTo(0, 0);
+      } else desk.style.height = desk.style.top = '';
+      if (locked && !lock) window.scrollTo(0, keptY);
+      locked = lock;
+      if (!isOpen()) return;
+      // The chat keeps its last lines in view. A note keeps the caret.
+      if (tab === 'chat') body.scrollTop = body.scrollHeight - body.clientHeight - end;
+      else if (typing) showCaret();
+    }
+    function showCaret() {
+      var sel = window.getSelection();
+      if (!sel.rangeCount || !body.contains(sel.anchorNode)) return;
+      var at = sel.getRangeAt(0).getBoundingClientRect(), seen = body.getBoundingClientRect();
+      if (!at.height) at = (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).getBoundingClientRect();
+      if (at.bottom > seen.bottom - 56) body.scrollTop += at.bottom - seen.bottom + 56;
+      else if (at.top < seen.top + 8) body.scrollTop -= seen.top + 8 - at.top;
     }
     if (eye) ['resize', 'scroll'].forEach(function (n) { eye.addEventListener(n, fit); });
-    ['focusin', 'focusout'].forEach(function (n) { desk.addEventListener(n, function () { setTimeout(fit, 0); }); });
+    desk.addEventListener('focusin', function () { if (!going) { since = Date.now(); fit(); } setTimeout(fit, 1000); });
+    desk.addEventListener('focusout', function () {
+      // Not in the middle of a press, or the button moves away from under it.
+      setTimeout(function () { if (pressing) afterPress.push(fit); else fit(); }, 0);
+    });
+    // Puts the caret in a box. A phone scrolls everything to reach a box low
+    // on the screen, so for one moment the box says it is high up.
+    function enter(box, spot) {
+      if (!touch() || document.activeElement === box) box.focus({ preventScroll: true });
+      else {
+        going = box;
+        since = Date.now();
+        fit();
+        box.style.transform = 'translateY(-2000px)';
+        box.focus({ preventScroll: true });
+        going = null;
+        requestAnimationFrame(function () { box.style.transform = ''; fit(); });
+      }
+      if (box.tagName === 'TEXTAREA') return;
+      var sel = window.getSelection();
+      if (spot && box.contains(spot.startContainer)) { sel.removeAllRanges(); sel.addRange(spot); }
+      else { sel.selectAllChildren(box); sel.collapseToEnd(); }
+    }
+    var tap = null;
+    desk.addEventListener('touchstart', function (e) {
+      tap = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now() } : null;
+    }, { passive: true });
+    desk.addEventListener('touchend', function (e) {
+      var box = e.target.closest('textarea, .edit'), t = e.changedTouches[0];
+      if (!tap || !box || !touch() || box === document.activeElement || e.target.closest('a') || Date.now() - tap.at > 500 ||
+        Math.abs(t.clientX - tap.x) + Math.abs(t.clientY - tap.y) > 10) return;
+      e.preventDefault();
+      enter(box, document.caretRangeFromPoint ? document.caretRangeFromPoint(t.clientX, t.clientY) : null);
+    });
     function open(which) {
       if (which) { tab = which; all = false; }
       desk.hidden = false;
@@ -1686,10 +1748,7 @@
         each('.fmt', function (k) { k.setAttribute('aria-pressed', isOn(k._what) ? 'true' : 'false'); }, bar);
       }
       box._edit = function () {
-        ed.focus({ preventScroll: true });
-        var sel = window.getSelection();
-        sel.selectAllChildren(ed);
-        sel.collapseToEnd();
+        enter(ed);
       };
       ed.addEventListener('focus', function () {
         run('defaultParagraphSeparator', 'p');
@@ -1722,6 +1781,7 @@
         hinted();
         look();
         change(value = markdown(ed));
+        showCaret();
       });
       // Only looks that can be kept.
       ed.addEventListener('beforeinput', function (e) {
@@ -1994,7 +2054,7 @@
       open('chat');
       asking = words;
       drawAsk();
-      form.querySelector('textarea').focus();
+      enter(form.querySelector('textarea'));
     }
     function tell(what) {
       if (!line || line.readyState !== 1) return false;
@@ -2125,12 +2185,13 @@
       form.appendChild(el('p', 'away'));
       if (asking) {
         form.appendChild(el('div', 'quote', asking));
-        form.appendChild(button('link', 'Ask without these words', function () { asking = ''; drawAsk(); form.querySelector('textarea').focus(); }));
+        form.appendChild(button('link', 'Ask without these words', function () { asking = ''; drawAsk(); enter(form.querySelector('textarea')); }));
       }
       var page = here;
       var t = field('', 'Your question', asking ? 'What do you want to know about it?' : 'Ask about this page', drafts[page.id] || '', function (v) { drafts[page.id] = v; });
       var row = el('div', 'askrow'), go = el('button', 'btn', 'Ask');
       go.type = 'submit';
+      go.addEventListener('mousedown', function (e) { e.preventDefault(); });
       row.appendChild(t);
       row.appendChild(go);
       form.appendChild(row);
@@ -2158,8 +2219,13 @@
       sending = { id: id, page: here.id, words: words, quote: asking };
       delete drafts[here.id];
       asking = '';
-      drawAsk();
-      form.querySelector('textarea').focus();
+      // The same box stays, only empty. A new one would make the keyboard of
+      // a phone go down and up again.
+      each('.quote, .link', function (n) { form.removeChild(n); }, form);
+      t.value = '';
+      t.placeholder = 'Ask about this page';
+      grow(t);
+      t.focus({ preventScroll: true });
       follow = id;
     }
     form.addEventListener('submit', function (e) { e.preventDefault(); send(); });
