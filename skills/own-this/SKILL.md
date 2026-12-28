@@ -170,7 +170,8 @@ GOOD
   a notice that says so.
 - A hosted course shows real code. It sits behind the user's sign-in,
   on their own Cloudflare account. Say where it went.
-- Every page has a Notes panel: highlights, notes, and "My short version".
+- Every page has a Notes panel: highlights, notes, and "My short version",
+  all in light Markdown.
   You do not build it, the template has it. When you rewrite a course,
   keep each lesson's `id`, or notes lose their page. A note finds its place
   by the words it marks. If those words are gone, it stays in the list.
