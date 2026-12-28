@@ -86,8 +86,9 @@ If they want to skip it, skip it.
 
 ## How to talk
 
-Follow the "How to say it" rules in `enlighten-me`: effect first, no
-jargon, short sentences, the user's language.
+Follow the "How to say it" rules in `enlighten-me`. Explain it like they
+are five. The plain words must be enough alone, so they can skip the code
+you show and still follow.
 
 Make each stop easy to answer. Ask stops 1 and 2 with the harness's
 question tool, so the thread shows that it is waiting: `AskUserQuestion`

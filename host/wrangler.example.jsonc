@@ -7,11 +7,16 @@
   "workers_dev": true,
   // No preview addresses. One address, one lock.
   "preview_urls": false,
+  // The chat desk. It costs nothing while nobody uses it.
+  "durable_objects": { "bindings": [{ "name": "CHAT", "class_name": "ChatDesk" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatDesk"] }],
   "kv_namespaces": [{ "binding": "PAGES", "id": "YOUR-KV-NAMESPACE-ID" }],
   "vars": {
     // Your Zero Trust team address, without a slash at the end.
     "TEAM_DOMAIN": "https://YOUR-TEAM.cloudflareaccess.com",
     // The "Application Audience (AUD) Tag" of the Access application.
-    "POLICY_AUD": "YOUR-AUD-TAG"
+    "POLICY_AUD": "YOUR-AUD-TAG",
+    // The client id of the chat helper's service token. Empty: no chat.
+    "HELPER_ID": ""
   }
 }

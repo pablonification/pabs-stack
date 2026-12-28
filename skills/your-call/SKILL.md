@@ -59,7 +59,9 @@ For each choice:
 - **Two or three real options.** For each: what it means for the app, and
   what it costs.
 - **Your pick first**, marked as your pick, with the reason in one line.
-- **No jargon.** A technical word gets explained right there.
+- **Explain it like they are five.** Follow the "How to say it" rules in
+  `enlighten-me`. They must be able to choose without asking what an
+  option means.
 
 BAD
 

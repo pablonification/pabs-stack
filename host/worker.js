@@ -6,6 +6,8 @@
 //   GET  /<name>/         the page
 //   GET  /<name>/state    the saved answers, as JSON
 //   PUT  /<name>/state    join new answers into the saved ones
+//   WS   /<name>/chat     the page's line to the chat desk (see chat.js)
+//   WS   /-/helper        the chat helper's line, from the user's computer
 //
 // Pages are private. Cloudflare Access sits in front and asks for a
 // sign-in. This Worker does not trust that alone: it checks the signed
@@ -17,9 +19,14 @@
 // skills/own-this/scripts/pages).
 // There is no upload address here, so nothing on the internet can write
 // a page.
+//
+// The chat helper signs in with its own key, an Access "service token".
+// That key opens the helper's line and nothing else.
+
+export { ChatDesk } from './chat.js';
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
-const MAX_STATE = 300 * 1024;
+const MAX_STATE = 1024 * 1024;
 const HOUR = 60 * 60 * 1000;
 
 let keys = null;
@@ -40,11 +47,18 @@ async function handle(request, env) {
   if (!env.TEAM_DOMAIN || !env.POLICY_AUD || !env.PAGES) {
     return plain('This host is not set up yet.', 503);
   }
-  if (!(await signedIn(request, env))) return plain('Sign-in needed.', 403);
+  const who = await signedIn(request, env);
+  if (!who) return plain('Sign-in needed.', 403);
 
   const url = new URL(request.url);
   const parts = url.pathname.split('/').filter(Boolean);
   const method = request.method;
+
+  // A key, not a person. It may only open the helper's line.
+  if (who.common_name) {
+    const helper = env.CHAT && env.HELPER_ID && who.common_name === env.HELPER_ID && url.pathname === '/-/helper';
+    return helper ? line(request, env, 'helper', url.searchParams.get('name') || '') : plain('Not allowed.', 403);
+  }
 
   if (parts.length === 0) {
     return method === 'GET' ? index(env) : plain('Not allowed.', 405);
@@ -65,7 +79,7 @@ async function handle(request, env) {
   if (parts.length === 2 && parts[1] === 'state') {
     if ((await env.PAGES.get(`page:${name}`)) === null) return plain('Not found.', 404);
     const saved = clean(JSON.parse((await env.PAGES.get(`state:${name}`)) || '{}'));
-    if (method === 'GET') return json(saved);
+    if (method === 'GET') return json(saved, env.CHAT && env.HELPER_ID ? { 'X-Chat': 'yes' } : {});
     if (method !== 'PUT') return plain('Not allowed.', 405);
     // Only the page itself may save. Another site cannot make the
     // browser write answers here.
@@ -84,13 +98,29 @@ async function handle(request, env) {
     return json(joined);
   }
 
+  if (parts.length === 2 && parts[1] === 'chat' && env.CHAT && env.HELPER_ID) {
+    if ((await env.PAGES.get(`page:${name}`)) === null) return plain('Not found.', 404);
+    // A browser always says which site opens the line. Only ours may.
+    if (request.headers.get('Origin') !== url.origin) return plain('Not allowed.', 403);
+    return line(request, env, 'page', name);
+  }
+
   return plain('Not found.', 404);
+}
+
+// "name" is the course for a page, and the computer for a helper.
+function line(request, env, role, name) {
+  if (request.headers.get('Upgrade') !== 'websocket') return plain('Not allowed.', 426);
+  const to = new URL('https://desk/');
+  to.searchParams.set('role', role);
+  to.searchParams.set('name', name.slice(0, 80));
+  return env.CHAT.get(env.CHAT.idFromName('desk')).fetch(new Request(to, { headers: { Upgrade: 'websocket' } }));
 }
 
 // ── Sign-in ──────────────────────────────────────────────────────────────
 
-// True when the request carries a token that Cloudflare Access signed for
-// this host, and that has not run out.
+// What the token says about the caller, when Cloudflare Access signed it
+// for this host and it has not run out. Otherwise false.
 async function signedIn(request, env) {
   const token =
     request.headers.get('Cf-Access-Jwt-Assertion') || cookie(request.headers.get('Cookie'), 'CF_Authorization');
@@ -115,12 +145,13 @@ async function signedIn(request, env) {
 
   const key = await signingKey(env, head.kid);
   if (!key) return false;
-  return crypto.subtle.verify(
+  const real = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5',
     key,
     bytes(parts[2]),
     new TextEncoder().encode(`${parts[0]}.${parts[1]}`)
   );
+  return real && claims;
 }
 
 // Access changes its signing keys every few weeks, so they are fetched,
@@ -161,14 +192,22 @@ function text(b64url) {
 
 // ── Answers ──────────────────────────────────────────────────────────────
 
-// Keep only the shape a page saves: what is done, what was typed, and
-// when each one last changed.
+// Keep only the shape a page saves: what is done, what was typed, what
+// was highlighted, and when each one last changed.
 function clean(raw) {
-  const out = { done: {}, text: {}, at: {} };
+  const out = { done: {}, text: {}, marks: {}, at: {} };
   if (!raw || typeof raw !== 'object') return out;
   for (const [k, v] of Object.entries(raw.done || {})) if (v) out.done[k] = 1;
   for (const [k, v] of Object.entries(raw.text || {})) {
     if (typeof v === 'string' && v !== '') out.text[k] = v;
+  }
+  for (const [k, v] of Object.entries(raw.marks || {})) {
+    if (!v || typeof v !== 'object' || typeof v.page !== 'string') continue;
+    const m = { made: Number(v.made) || 0 };
+    for (const f of ['page', 'quote', 'before', 'after', 'note', 'asked', 'from']) {
+      if (typeof v[f] === 'string') m[f] = v[f];
+    }
+    out.marks[k] = m;
   }
   for (const [k, v] of Object.entries(raw.at || {})) {
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) out.at[k] = v;
@@ -180,8 +219,8 @@ function clean(raw) {
 // answer keeps its time, so it stays removed. The page has the same
 // function. Change both together.
 function merge(a, b) {
-  const out = { done: {}, text: {}, at: {} };
-  for (const [prefix, field] of [['d:', 'done'], ['t:', 'text']]) {
+  const out = { done: {}, text: {}, marks: {}, at: {} };
+  for (const [prefix, field] of [['d:', 'done'], ['t:', 'text'], ['m:', 'marks']]) {
     const names = new Set([...Object.keys(a[field]), ...Object.keys(b[field])]);
     for (const k of [...Object.keys(a.at), ...Object.keys(b.at)]) {
       if (k.startsWith(prefix)) names.add(k.slice(2));
@@ -213,8 +252,8 @@ function plain(message, status) {
   return new Response(message, { status, headers: { ...PRIVATE, 'Content-Type': 'text/plain; charset=utf-8' } });
 }
 
-function json(value) {
-  return new Response(JSON.stringify(value), { headers: { ...PRIVATE, 'Content-Type': 'application/json' } });
+function json(value, more = {}) {
+  return new Response(JSON.stringify(value), { headers: { ...PRIVATE, ...more, 'Content-Type': 'application/json' } });
 }
 
 async function index(env) {

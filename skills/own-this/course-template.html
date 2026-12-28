@@ -12,15 +12,14 @@
      whole course. part-1 is always the same part, in the same colour, on
      every page. Use it on route stops, part cards, and code cards.
   3. Write one section.lesson per page. Copy the blocks you need from the
-     three examples below. Keep the block order.
-  4. Delete the three examples. They carry data-example. While one is
+     two examples below. Keep the block order.
+  4. Delete the two examples. They carry data-example. While one is
      left, the page shows a red warning.
   5. Inside pre, write < as &lt; and & as &amp;. Keep each tag on one line.
   6. Leave the styles and the script alone unless a block needs a fix.
 
-  Every page has two labels for the rail:
-    data-module   the module it belongs to, like "Saving notes"
-    data-kind     "practice" on a practice problem, nothing on a lesson
+  Every page has data-module: the module it belongs to, like "Saving
+  notes". The rail shows it.
   Pages of one module must sit next to each other.
 
   The script builds the rail, the step buttons, the quiz buttons, the
@@ -162,11 +161,6 @@
   }
   textarea:focus { outline: 0; border-color: var(--ink); }
   .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .cmd {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--code); color: var(--code-ink);
-    font: 15.5px var(--mono); border-radius: var(--r-s); padding: 10px 10px 10px 18px; margin: 0 0 16px; overflow-x: auto;
-  }
-  .cmd button { font: 600 13.5px var(--sans); background: rgba(255,255,255,.12); color: var(--code-ink); border: 0; border-radius: 8px; padding: 7px 12px; flex: none; }
   .revealed { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
   .revealed > :last-child { margin-bottom: 0; }
 
@@ -203,8 +197,6 @@
   .codecard pre { margin: 0; padding: 14px 0; font-size: 14.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
   .codecard .l { display: block; padding: 0 18px 0 calc(18px + 4ch); text-indent: -4ch; min-height: 1.75em; }
   .codecard .l.hit { background: var(--code-hit); box-shadow: inset 4px 0 0 var(--c, var(--code-ink)); }
-  .codecard .l.add { background: rgba(95,207,140,.14); }
-  .codecard .l.del { background: rgba(240,135,127,.14); }
   .codecard mark { background: none; color: inherit; }
   .codecard i, .tk-c { color: var(--code-dim); font-style: italic; }
   .tk-k { color: #c9a8ff; } .tk-s { color: #a5dcae; } .tk-f { color: #8fb6ff; } .tk-n { color: #f0c27a; }
@@ -214,6 +206,8 @@
   .js .steps .step.show { display: block; }
   .step h3 { margin-top: 0; }
   .step .say { margin: 0 4px 24px; }
+  .step > .btn { margin-bottom: 24px; }
+  .step > .revealed { margin: 0 0 24px; padding: 0; border: 0; }
   .stepnav { display: flex; align-items: center; gap: 12px; }
   .dots { display: flex; gap: 7px; margin: 0 auto; }
   .dots i { width: 9px; height: 9px; border-radius: 99px; background: var(--line); }
@@ -264,6 +258,7 @@
   .tree details { margin: 0 0 10px; }
   .tree details details { margin: 10px 0 0 14px; padding-left: 18px; border-left: 2px solid var(--line); }
   .tree summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .leaf code { white-space: normal; overflow-wrap: anywhere; }
   .tree .leaf { margin: 10px 0 0 14px; padding: 12px 16px; border-radius: var(--r-s); background: var(--page); }
 
   .words { margin: 0; }
@@ -298,6 +293,87 @@
     .shell { display: block; }
     .js .lesson, .js .steps .step { display: block; }
   }
+
+  /* Notes and chat: one panel beside the page. */
+  :root { --hl: #ffe48a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hl: #6b5520; } }
+  :root[data-theme="dark"] { --hl: #6b5520; }
+  mark.hl { background: var(--hl); color: inherit; border-radius: 3px; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  mark.hl.noted { box-shadow: 0 2px 0 var(--turn); }
+  mark.hl.now { outline: 2px solid var(--turn); outline-offset: 1px; }
+  .codecard mark.hl { background: rgba(255,228,138,.28); }
+  .picker { position: absolute; z-index: 40; display: flex; gap: 2px; padding: 5px; border-radius: 99px; background: var(--btn); box-shadow: 0 6px 22px rgba(0,0,0,.22); }
+  .picker button { border: 0; background: none; color: var(--btn-ink); font: 600 15px var(--sans); height: 38px; padding: 0 15px; border-radius: 99px; white-space: nowrap; }
+  .picker button:hover { background: color-mix(in srgb, var(--btn-ink) 16%, transparent); }
+  .picker button:focus-visible { outline-color: var(--btn-ink); outline-offset: -3px; }
+  .deskopen { position: fixed; right: 24px; bottom: 24px; z-index: 20; }
+  .desk {
+    position: sticky; top: 0; align-self: start; height: 100dvh; display: flex; flex-direction: column;
+    background: var(--surface); border-left: 1px solid var(--line); font-size: 16px; line-height: 1.55;
+  }
+  .desk .top { display: flex; align-items: center; gap: 6px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+  .desk .top b { font-size: 18px; }
+  .desk .tab { border: 0; background: none; color: var(--ink-2); font: 600 16px var(--sans); height: 40px; padding: 0 16px; border-radius: 99px; }
+  .desk .tab[aria-selected="true"] { background: var(--ink); color: var(--page); }
+  .desk .link { border: 0; background: none; padding: 6px 0; color: var(--ink-2); font: 500 14.5px var(--sans); text-decoration: underline; text-underline-offset: 3px; }
+  .desk .link:hover { color: var(--ink); }
+  .desk .top .link { margin-left: auto; }
+  .desk .body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px; scrollbar-width: thin; scrollbar-color: var(--wire) transparent; }
+  .desk h3 { font-size: 16px; margin: 28px 0 10px; }
+  .desk h3:first-child, .desk label + h3 { margin-top: 0; }
+  .desk .hint { color: var(--ink-2); margin: 0 0 12px; font-size: 15px; }
+  .desk textarea { font-size: 16px; line-height: 1.5; padding: 11px 13px; margin: 0; min-height: 46px; resize: none; overflow: hidden; }
+  .desk .mine { min-height: 104px; }
+  .item { padding: 14px 0 10px; border-top: 1px solid var(--line); }
+  .item .quote, .turn .quote, .ask .quote {
+    display: block; width: 100%; text-align: left; border: 0; border-left: 4px solid var(--hl); background: none; color: var(--ink);
+    padding: 1px 0 1px 12px; margin: 0 0 10px; font: 15.5px/1.5 var(--sans); overflow-wrap: anywhere;
+  }
+  .item button.quote:hover { border-left-color: var(--turn); }
+  .item .q0 { font-weight: 600; margin: 0 0 8px; }
+  .item .acts { display: flex; gap: 18px; margin-top: 4px; }
+  .item.now { background: color-mix(in srgb, var(--hl) 26%, transparent); box-shadow: 0 0 0 10px color-mix(in srgb, var(--hl) 26%, transparent); border-top-color: transparent; border-radius: 2px; }
+  .desk .allnotes { margin-top: 22px; }
+  .item .kept { white-space: pre-wrap; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .turn { margin: 0 0 26px; }
+  .turn .asked { background: var(--page); border-radius: var(--r-m); padding: 12px 15px; margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .turn .asked .quote { font-size: 14.5px; color: var(--ink-2); white-space: normal; margin-bottom: 8px; }
+  .turn .said { overflow-wrap: anywhere; }
+  .turn .said p, .turn .said ul, .turn .said ol { margin: 0 0 11px; }
+  .turn .said ul, .turn .said ol { padding-left: 21px; }
+  .turn .said code { font-size: .88em; background: var(--line); padding: 1px 5px; border-radius: 5px; }
+  .turn .said pre { background: var(--code); color: var(--code-ink); border-radius: var(--r-s); padding: 11px 13px; margin: 0 0 11px; font-size: 13.5px; white-space: pre-wrap; }
+  .turn .said pre code { background: none; padding: 0; }
+  .turn .state { color: var(--ink-2); font-size: 15px; margin: 0; }
+  .turn .acts { display: flex; gap: 18px; }
+  .ask { border-top: 1px solid var(--line); padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); }
+  .ask .quote { max-height: 4.6em; overflow: hidden; font-size: 14.5px; margin-bottom: 4px; }
+  .ask textarea { max-height: 180px; overflow-y: auto; margin-bottom: 12px; }
+  .ask .btn { height: 44px; padding: 0 22px; font-size: 16px; }
+  .ask .row { justify-content: space-between; }
+  .away { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-s); background: color-mix(in srgb, var(--turn) 16%, var(--surface)); font-size: 14.5px; line-height: 1.45; }
+  .desk-on .deskopen, .picking .deskopen { display: none; }
+  @media (min-width: 1181px) {
+    .desk-on .shell { grid-template-columns: minmax(0, 1fr) 390px; max-width: 1260px; }
+    .desk-on .rail { display: none; }
+    .desk-on main { padding-left: 40px; }
+  }
+  @media (min-width: 1500px) {
+    .desk-on .shell { grid-template-columns: 292px minmax(0, 1fr) 400px; max-width: 1500px; }
+    .desk-on .rail { display: block; }
+    .desk-on main { padding-left: 28px; }
+  }
+  @media (max-width: 1180px) {
+    .desk { position: fixed; z-index: 30; top: 0; right: 0; bottom: 0; height: 100dvh; width: min(400px, 100vw); box-shadow: 0 0 40px rgba(0,0,0,.18); }
+  }
+  @media (max-width: 640px) {
+    .desk { top: auto; left: 0; width: auto; height: 78dvh; border-left: 0; border-radius: 22px 22px 0 0; }
+    .deskopen { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+    /* The phone shows its own menu next to the words, so ours sits at the bottom. */
+    .picker { position: fixed; left: 50% !important; top: auto !important; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); }
+    .picker button { height: 46px; }
+  }
+  @media print { .desk, .deskopen, .picker { display: none; } }
 </style>
 </head>
 
@@ -336,26 +412,26 @@
   </div>
 
   <!-- 2. TRY IT YOURSELF. Before the answer. The h2 is the task itself.
-       .cmd is a command to copy. data-save names the saved answer.
+       Nothing here may need a terminal or an editor. data-save names the
+       saved answer.
        .reveal stays hidden until they press the button named in
        data-label. data-main makes that button the main one. -->
   <div class="block stage">
     <p class="tag">Try it yourself</p>
     <h2>Save a note with the wifi off</h2>
-    <p>Turn off the wifi, run this, write a note, and tap Save.</p>
-    <p class="cmd">npm run dev</p>
-    <p>Then open <code>data/notes.json</code>. Will your note be in it? Write your guess first.</p>
+    <p>Turn off the wifi on your phone, write a note, and tap Save. Then close the app and open it again. Is your note still there? Write your guess first.</p>
     <textarea data-save="guess" aria-label="Your guess" placeholder="Your guess"></textarea>
     <div class="reveal" data-main data-label="Show what happens">
-      <p>Your note is the last entry in the file, with <code>"synced": false</code>. That flag is how the app remembers it still owes the server this note.</p>
+      <p>Yes, it is still there. The app wrote it on your phone the moment you tapped Save. It also put a small mark on it: "not sent yet". That mark is how the app remembers to send it later.</p>
     </div>
   </div>
 
   <!-- 3. HOW IT WORKS. A step-through, three to six steps. Each .step:
-       the route with the current stop "on", a code card in that part's
-       colour, and one or two sentences in .say.
-       In the code: wrap the line that matters in <mark>. Put comments
-       that say why in <i>. Up to 15 lines. -->
+       the route with the current stop "on", then one to four plain
+       sentences in .say. They must be enough alone. The real code comes
+       after, closed behind "See the real code", in a card in that part's
+       colour. In the code: wrap the line that matters in <mark>, and put
+       comments that say why in <i>. Up to 15 lines. -->
   <div class="block">
     <h2>How it works</h2>
     <div class="stage steps">
@@ -369,14 +445,16 @@
           <div class="wire"><span>later</span></div>
           <div class="node part-4"><b>Sync</b><small>src/sync</small></div>
         </div>
-        <div class="codecard part-1">
-          <p class="file">src/screens/Editor.tsx</p>
+        <p class="say">You tap Save. The screen does not save the note itself. It hands the note to one helper, the note store, and says "please keep this".</p>
+        <div class="reveal" data-label="See the real code">
+          <div class="codecard part-1">
+            <p class="file">src/screens/Editor.tsx</p>
 <pre>function onSave() {
 <mark>  noteStore.save(draft)</mark>   <i>// the screen does not know where notes go</i>
   showToast("Saved")
 }</pre>
+          </div>
         </div>
-        <p class="say">The screen only says "save this". It has no idea about files or servers. So you can change where notes live without touching any screen.</p>
       </div>
       <div class="step">
         <div class="route">
@@ -388,15 +466,17 @@
           <div class="wire"><span>later</span></div>
           <div class="node part-4"><b>Sync</b><small>src/sync</small></div>
         </div>
-        <div class="codecard part-2">
-          <p class="file">src/store/noteStore.ts</p>
+        <p class="say">The note store writes the note on your phone right away. Only then do you see "Saved". So "Saved" means: it is on your phone.</p>
+        <div class="reveal" data-label="See the real code">
+          <div class="codecard part-2">
+            <p class="file">src/store/noteStore.ts</p>
 <pre>save(note) {
   note.synced = false
 <mark>  writeFile("data/notes.json", all)</mark>
   syncQueue.add(note.id)   <i>// ask for a sync, do not wait for it</i>
 }</pre>
+          </div>
         </div>
-        <p class="say">The file is written before anything else. So "Saved" on screen always means "it is on your phone".</p>
       </div>
       <div class="step">
         <div class="route">
@@ -408,39 +488,43 @@
           <div class="wire on"><span>later</span></div>
           <div class="node part-4 on"><b>Sync</b><small>src/sync</small></div>
         </div>
-        <div class="codecard part-4">
-          <p class="file">src/sync/queue.ts</p>
+        <p class="say">Another helper, called sync, sends the note to the server. With no wifi, sync waits and tries again: after 1 second, then 2, then 4.</p>
+        <div class="reveal" data-label="See the real code">
+          <div class="codecard part-4">
+            <p class="file">src/sync/queue.ts</p>
 <pre>while (true) {
   const ok = await send(note)
   if (ok) return markSynced(note)
 <mark>  await wait(1000 * 2 ** attempt)</mark>   <i>// 1 second, then 2, then 4</i>
   attempt++
 }</pre>
+          </div>
         </div>
-        <p class="say">A background job sends the note when it can. With no wifi it waits longer before each new try, so it does not pile on.</p>
       </div>
     </div>
   </div>
 
-  <!-- 4. WHY IT IS BUILT THIS WAY. Three points: the need, the options,
-       the pick and its cost. Then .source: where the why comes from.
-       Say "Written down in ..." or "My reading of the code. Nobody wrote
-       this down." -->
+  <!-- 4. WHY IT IS BUILT THIS WAY. A small story in four points: the
+       problem, the easy way and what goes wrong with it, what the app
+       does instead, and the price. Full sentences. Then .source: where
+       the why comes from, in one short line. Say "Written down in ..."
+       or "My reading of the code. Nobody wrote this down." -->
   <div class="block">
     <h2>Why it is built this way</h2>
     <ol>
-      <li><b>The need.</b> A note must never be lost, even on a train with no signal.</li>
-      <li><b>The options.</b> Send to the server and wait for a yes. Or write to the phone first and send later.</li>
-      <li><b>The pick.</b> Phone first. The cost is that the phone and the server disagree for a short time, so two devices can show different notes.</li>
+      <li><b>The problem.</b> Sari writes a note on a train. The train has no signal. Her note must not get lost.</li>
+      <li><b>The easy way.</b> The app could send the note to the server and wait for a yes. But with no signal, the yes never comes, and the note is gone.</li>
+      <li><b>What the app does.</b> It writes the note on her phone first. It sends the note to the server later, when there is signal.</li>
+      <li><b>The price.</b> For a short time, only her phone has the note. If she opens her laptop now, the note is not there yet.</li>
     </ol>
     <p class="source">Written down in the commit that added sync.</p>
   </div>
 
-  <!-- 5. WHEN IT BREAKS. Two or three sentences. What you would see, and
-       where to look first. -->
+  <!-- 5. WHEN IT BREAKS. What you would see, what it means, and what to
+       check or tell your agent. -->
   <div class="block">
     <h2>When it breaks</h2>
-    <p>If a note shows on one device but never on another, the save worked and the sync did not. Look in <code>src/sync/queue.ts</code> first, not in the editor.</p>
+    <p>You see a note on your phone, but never on your laptop. That means saving worked and sending did not. Tell your agent: "Notes save, but sync does not send them. Start in <code>src/sync/queue.ts</code>."</p>
   </div>
 
   <!-- 6. EXPLAIN IT IN YOUR OWN WORDS. The h2 is the prompt, and it asks
@@ -471,79 +555,19 @@
       <p class="because">"Saved" means the file on the phone was written, so the screen and the store did their job. Only sync moves a note to other devices.</p>
     </div>
     <div class="q">
-      <p>Why does the screen call <code>noteStore.save()</code> and not write the file itself?</p>
+      <p>Every screen hands its notes to the note store. Why does no screen write to the phone by itself?</p>
       <ol>
-        <li>Screens are not allowed to read files</li>
-        <li data-right>So where notes live can change without touching any screen</li>
+        <li>The phone does not allow it</li>
+        <li data-right>So there is one place to change if notes ever live somewhere else</li>
         <li>Because writing a file is slow</li>
       </ol>
-      <p class="because">Every screen goes through one door, the store. Change what is behind the door and no screen has to know.</p>
+      <p class="because">All screens use the same helper. Change the helper once, and every screen follows.</p>
     </div>
   </div>
 </section>
 
 <!-- ============================================================
-     EXAMPLE 2: a practice problem. A small real change the user makes
-     by hand, in their own editor. You must have made this change
-     yourself, and undone it, before you write it here.
-     In the solution, lines that start with + or - are coloured.
-     Delete this whole section too.
-     ============================================================ -->
-<section class="lesson" id="practice-backoff" data-module="Saving notes" data-kind="practice" data-example>
-  <p class="meta">Practice, about 10 minutes in your editor</p>
-  <h1>Make sync give up sooner</h1>
-
-  <div class="block">
-    <p class="lead">With no wifi, sync keeps trying forever. Make it stop after 3 tries.</p>
-    <h3>You start with</h3>
-    <ul>
-      <li><code>src/sync/queue.ts</code>, the file that sends notes to the server.</li>
-    </ul>
-    <h3>You are done when</h3>
-    <ul>
-      <li>With the wifi off, the log shows 3 tries and then stops.</li>
-      <li>The note still has <code>"synced": false</code> in <code>data/notes.json</code>.</li>
-    </ul>
-    <h3>Rules</h3>
-    <ul>
-      <li>You write the code. Do not ask an agent to do it.</li>
-      <li>Change one file only.</li>
-    </ul>
-  </div>
-
-  <div class="block stage">
-    <p class="tag">Try it yourself</p>
-    <h2 class="prompt">Find where a failed send is tried again, and limit it</h2>
-    <p>When you have changed it, run this with the wifi off and watch the log.</p>
-    <p class="cmd">npm run dev</p>
-    <textarea data-save="work" aria-label="Your change" placeholder="Paste your change, or say where you got stuck"></textarea>
-    <div class="row"><button class="btn" type="button" data-copy>Copy for my agent</button></div>
-    <div class="reveal" data-label="Give me one hint">
-      <p>Look for the word <code>attempt</code>. The loop has no upper limit.</p>
-    </div>
-  </div>
-
-  <div class="block stage">
-    <div class="reveal" data-label="Show the solution">
-      <div class="codecard part-4">
-        <p class="file">src/sync/queue.ts</p>
-<pre>- while (true) {
-+ while (attempt &lt; 3) {
-    const ok = await send(note)
-    if (ok) return markSynced(note)
-    await wait(1000 * 2 ** attempt)
-    attempt++
-  }</pre>
-      </div>
-      <p>The loop used to run until the send worked. Now it runs 3 times at most. When it ends without a yes, nothing marks the note as synced, so the flag stays <code>false</code> and the next app start picks it up again.</p>
-      <p>Put the file back when you are done.</p>
-      <p class="cmd">git checkout src/sync/queue.ts</p>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================================
-     EXAMPLE 3: the special blocks. The map, a Mermaid diagram, a big
+     EXAMPLE 2: the special blocks. The map, a Mermaid diagram, a big
      choice, the "where do I look" tree, and new words.
      Delete this whole section too.
      ============================================================ -->
@@ -618,7 +642,7 @@
   <div class="block">
     <h2>New words</h2>
     <dl class="words">
-      <dt>Store</dt><dd>The part of an app that holds its data and is the only one allowed to change it.</dd>
+      <dt>Store</dt><dd>The helper that keeps your notes. No other part may change them.</dd>
       <dt>Sync</dt><dd>Making two copies of the same data match again.</dd>
     </dl>
   </div>
@@ -635,7 +659,7 @@
   if (forced) root.setAttribute('data-theme', forced[1]);
 
   var KEY = 'own-this:' + (document.body.getAttribute('data-course') || location.pathname);
-  var state = { done: {}, text: {}, last: '', at: {} };
+  var state = { done: {}, text: {}, marks: {}, last: '', at: {} };
   // Where answers are kept. First choice: the browser's storage, which
   // lasts. Some viewers block it (a preview pane, a private window). Then
   // the answers ride along in window.name, which lasts through a refresh
@@ -661,6 +685,7 @@
   if (saved && typeof saved === 'object') {
     state.done = saved.done || {};
     state.text = saved.text || {};
+    state.marks = saved.marks || {};
     state.last = saved.last || '';
     state.at = saved.at || {};
   }
@@ -676,8 +701,8 @@
   // Join two copies. A removed answer keeps its time, so "not done" on
   // one device is not undone by an older "done" on another.
   function merge(a, b) {
-    var out = { done: {}, text: {}, last: a.last || '', at: {} };
-    [['d:', 'done'], ['t:', 'text']].forEach(function (p) {
+    var out = { done: {}, text: {}, marks: {}, last: a.last || '', at: {} };
+    [['d:', 'done'], ['t:', 'text'], ['m:', 'marks']].forEach(function (p) {
       var keys = {};
       [a, b].forEach(function (s) {
         Object.keys(s[p[1]] || {}).forEach(function (k) { keys[k] = 1; });
@@ -701,6 +726,8 @@
   // at "state" next to it. Then answers are kept there too, and every
   // device shows the same ones. Opened as a file, none of this runs.
   var online = false, sendTimer = 0;
+  // True when the host can also pass questions to a chat helper.
+  var hasChat = false;
   // Puts the joined answers on the page. Set once the page is built.
   var refresh = function () {};
   var NOSAVE = document.getElementById('nosave');
@@ -758,6 +785,7 @@
       return fetch('state', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) {
         // 404: a plain file server, with no answers kept online.
         if (!r.ok && r.status !== 404) throw 0;
+        hasChat = r.headers.get('X-Chat') === 'yes';
         return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null;
       });
     }
@@ -820,6 +848,8 @@
   var outline = document.getElementById('outline');
   var rail = document.getElementById('rail');
   var menu = document.getElementById('menu');
+  // The page being shown, and what the notes panel does when it changes.
+  var here = null, onPage = function () {}, onJoin = function () {};
 
   if (document.querySelector('[data-example]')) {
     document.body.insertBefore(
@@ -850,7 +880,6 @@
     var h = s.querySelector('h1');
     var a = el('a', '', h ? h.textContent : 'Page ' + (i + 1));
     a.href = '#/' + s.id;
-    if (s.getAttribute('data-kind') === 'practice') a.appendChild(el('small', '', 'Practice, in your editor'));
     var li = el('li');
     li.appendChild(a);
     list.appendChild(li);
@@ -918,10 +947,12 @@
     });
     mods.forEach(function (m) { m.open = m === lessons[i]._box; });
     state.last = lessons[i].id;
+    here = lessons[i];
     store();
     rail.classList.add('closed');
     menu.setAttribute('aria-expanded', 'false');
     if (scroll) window.scrollTo(0, 0);
+    onPage();
   }
   function indexOfId(id) {
     for (var k = 0; k < lessons.length; k++) if (lessons[k].id === id) return k;
@@ -946,15 +977,20 @@
     var b = el('button', '', 'Start over');
     b.type = 'button';
     b.addEventListener('click', function () {
-      reset.textContent = 'Clear your progress and answers? ';
+      reset.textContent = 'Clear your progress and answers? Your notes stay. ';
       var yes = el('button', '', 'Yes, clear');
       var no = el('button', '', 'No');
       yes.type = no.type = 'button';
       yes.addEventListener('click', function () {
         // Keep a time for every cleared answer, so other devices clear too.
-        var cleared = {};
-        Object.keys(state.at).forEach(function (k) { cleared[k] = Date.now(); });
-        state = { done: {}, text: {}, last: '', at: cleared };
+        // Notes and highlights are the user's own work, so they stay.
+        var cleared = {}, mine = {};
+        Object.keys(state.at).forEach(function (k) {
+          var note = k.indexOf('m:') === 0 || k.indexOf('t:my:') === 0;
+          cleared[k] = note ? state.at[k] : Date.now();
+        });
+        Object.keys(state.text).forEach(function (k) { if (k.indexOf('my:') === 0) mine[k] = state.text[k]; });
+        state = { done: {}, text: mine, marks: state.marks, last: '', at: cleared };
         store();
         push(true);
         location.hash = '';
@@ -977,22 +1013,12 @@
     var row = r.previousElementSibling;
     if (row && row.classList.contains('row')) row.appendChild(b);
     else r.parentNode.insertBefore(b, r);
-    b.addEventListener('click', function () {
+    r._open = function () {
       r.hidden = false;
       r.classList.add('revealed');
       b.hidden = true;
-    });
-  });
-
-  // A command line gets a copy button.
-  each('.cmd', function (c) {
-    var text = c.textContent;
-    c.textContent = '';
-    c.appendChild(el('span', '', text));
-    var b = el('button', '', 'Copy');
-    b.type = 'button';
-    b.addEventListener('click', function () { copy(text, function () { flash(b, 'Copied'); }); });
-    c.appendChild(b);
+    };
+    b.addEventListener('click', r._open);
   });
 
   // Code: one span per line, the marked line lit, a little colour.
@@ -1027,11 +1053,8 @@
   each('.codecard pre', function (pre) {
     var lines = pre.innerHTML.replace(/\n$/, '').split('\n');
     pre.innerHTML = lines.map(function (line) {
-      var plain = line.replace(/<[^>]+>/g, '');
       var cls = 'l';
       if (line.indexOf('<mark>') > -1) cls += ' hit';
-      else if (plain.charAt(0) === '+') cls += ' add';
-      else if (plain.charAt(0) === '-') cls += ' del';
       return '<span class="' + cls + '">' + line + '</span>';
     }).join('');
     each('.l', colour, pre);
@@ -1047,7 +1070,10 @@
     var next = el('button', 'btn', 'Next');
     var dots = el('div', 'dots');
     prev.type = next.type = 'button';
-    steps.forEach(function () { dots.appendChild(el('i')); });
+    steps.forEach(function (st, k) {
+      dots.appendChild(el('i'));
+      st._go = function () { go(k); };
+    });
     dots.setAttribute('role', 'status');
     nav.appendChild(prev); nav.appendChild(dots); nav.appendChild(next);
     box.appendChild(nav);
@@ -1071,6 +1097,7 @@
   refresh = function () {
     fills.forEach(function (fill) { fill(); });
     paint();
+    onJoin();
   };
   each('textarea[data-save]', function (t) {
     var lesson = t.closest('section.lesson');
@@ -1148,6 +1175,643 @@
       if (state.text[key] && !q.classList.contains('answered')) answer(parseInt(state.text[key], 10));
     });
   });
+
+  // ── Notes, highlights and chat ─────────────────────────────────────────
+  // A highlight keeps the marked words and a little text on both sides.
+  // So it finds its place again after the course is rewritten. When the
+  // words are gone, the note stays in the list and says so.
+  (function () {
+    var SKIP = 'button, textarea, script, style, svg, .mermaid, .end, .verdict';
+    var shell = document.querySelector('.shell');
+    var tab = 'notes', all = false, near = null, asking = '', drawn = '', shown = '';
+
+    // All words of a page as one line of text, and where each letter sits.
+    function letters(page) {
+      var text = '', spots = [], gap = false;
+      var walk = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        var node = walk.currentNode;
+        if (node.parentNode.closest(SKIP)) continue;
+        for (var i = 0; i < node.nodeValue.length; i++) {
+          var c = node.nodeValue.charAt(i);
+          if (/\s/.test(c)) {
+            if (gap) continue;
+            c = ' ';
+          }
+          gap = c === ' ';
+          text += c;
+          spots.push([node, i]);
+        }
+      }
+      return { text: text, spots: spots };
+    }
+    function same(a, b, fromEnd) {
+      var n = 0;
+      while (n < a.length && n < b.length &&
+        (fromEnd ? a.charAt(a.length - 1 - n) === b.charAt(b.length - 1 - n) : a.charAt(n) === b.charAt(n))) n++;
+      return n;
+    }
+    // The same words can be on a page twice. The text around them decides.
+    function place(map, m) {
+      var best = -1, score = -1, at = map.text.indexOf(m.quote);
+      while (m.quote && at > -1) {
+        var s = same(map.text.slice(0, at), m.before || '', true) + same(map.text.slice(at + m.quote.length), m.after || '');
+        if (s > score) { score = s; best = at; }
+        at = map.text.indexOf(m.quote, at + 1);
+      }
+      return best;
+    }
+    function picked() {
+      var sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+      var range = sel.getRangeAt(0);
+      if (!here || !here.contains(range.commonAncestorContainer)) return null;
+      var map = letters(here), from = -1, to = -1;
+      map.spots.forEach(function (p, i) {
+        if (range.comparePoint(p[0], p[1]) < 0 || range.comparePoint(p[0], p[1] + 1) > 0) return;
+        if (from < 0) from = i;
+        to = i;
+      });
+      while (from > -1 && from < to && map.text.charAt(from) === ' ') from++;
+      while (to > from && map.text.charAt(to) === ' ') to--;
+      if (from < 0 || to - from < 1 || to - from > 3000) return null;
+      return {
+        page: here.id, quote: map.text.slice(from, to + 1),
+        before: map.text.slice(Math.max(0, from - 40), from), after: map.text.slice(to + 1, to + 41)
+      };
+    }
+
+    function ofPage(id) {
+      return Object.keys(state.marks).filter(function (k) { return state.marks[k].page === id; })
+        .sort(function (a, b) { return state.marks[a].made - state.marks[b].made; });
+    }
+    // What the notes list shows. When a join brings nothing new, the list
+    // is left alone, so an "Undo" or a half-typed note is not swept away.
+    function notesNow() {
+      return JSON.stringify([state.marks, Object.keys(state.text).filter(function (k) { return k.indexOf('my:') === 0; })
+        .map(function (k) { return [k, state.text[k]]; })]);
+    }
+    function changed(k) {
+      stamp(k);
+      save();
+      shown = notesNow();
+    }
+    function keep(id, m) {
+      if (m) state.marks[id] = m;
+      else delete state.marks[id];
+      changed('m:' + id);
+    }
+    function add(m) {
+      var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      m.made = Date.now();
+      keep(id, m);
+      return id;
+    }
+
+    // Colours the marked words. Only when something changed, so a sync
+    // from another device does not undo a selection.
+    var lost = {};
+    function colourMarks() {
+      if (!here) return;
+      var ids = ofPage(here.id);
+      var now = here.id + JSON.stringify(ids.map(function (k) { return [k, state.marks[k].quote, !!state.marks[k].note]; }));
+      if (now === drawn) return;
+      drawn = now;
+      each('mark.hl', function (k) {
+        var up = k.parentNode;
+        while (k.firstChild) up.insertBefore(k.firstChild, k);
+        up.removeChild(k);
+        up.normalize();
+      });
+      ids.forEach(function (id) {
+        var m = state.marks[id];
+        if (!m.quote) return;
+        var map = letters(here), at = place(map, m);
+        lost[id] = at < 0;
+        if (at < 0) return;
+        var parts = [];
+        map.spots.slice(at, at + m.quote.length).forEach(function (p) {
+          var last = parts[parts.length - 1];
+          if (last && last[0] === p[0]) last[2] = p[1] + 1;
+          else parts.push([p[0], p[1], p[1] + 1]);
+        });
+        parts.forEach(function (p) {
+          if (!/\S/.test(p[0].nodeValue.slice(p[1], p[2]))) return;
+          var piece = p[0].splitText(p[1]);
+          piece.splitText(p[2] - p[1]);
+          var k = el('mark', 'hl' + (m.note ? ' noted' : ''));
+          k.setAttribute('data-m', id);
+          piece.parentNode.insertBefore(k, piece);
+          k.appendChild(piece);
+        });
+      });
+    }
+    function showMark(id) {
+      var first = null;
+      each('mark.hl', function (k) {
+        var on = k.getAttribute('data-m') === id;
+        k.classList.toggle('now', on);
+        if (on && !first) first = k;
+      });
+      if (!first) return;
+      // It can sit in a closed answer or in another step. Open that first.
+      for (var up = first; up && up !== here; up = up.parentElement) {
+        if (up.tagName === 'DETAILS') up.open = true;
+        if (up.classList.contains('reveal') && up.hidden) up._open();
+        if (up.classList.contains('step')) up._go();
+      }
+      if (window.innerWidth <= 640) close();
+      first.scrollIntoView({ block: 'center' });
+      setTimeout(function () { each('mark.hl.now', function (k) { k.classList.remove('now'); }); }, 2500);
+    }
+
+    // The panel.
+    var desk = el('aside', 'desk');
+    desk.setAttribute('aria-label', 'Notes and chat');
+    desk.hidden = true;
+    var top = el('div', 'top'), body = el('div', 'body'), form = el('form', 'ask');
+    desk.appendChild(top); desk.appendChild(body); desk.appendChild(form);
+    shell.appendChild(desk);
+    var opener = el('button', 'btn quiet deskopen', 'Notes');
+    opener.type = 'button';
+    document.body.appendChild(opener);
+    function button(cls, text, act) {
+      var b = el('button', cls, text);
+      b.type = 'button';
+      b.addEventListener('click', act);
+      return b;
+    }
+    function isOpen() { return !desk.hidden; }
+    function open(which) {
+      if (which) { tab = which; all = false; }
+      desk.hidden = false;
+      root.classList.add('desk-on');
+      draw();
+    }
+    function close() {
+      desk.hidden = true;
+      root.classList.remove('desk-on');
+      hangUp();
+    }
+    opener.addEventListener('click', function () {
+      open();
+      (top.querySelector('[aria-selected="true"]') || top.querySelector('button')).focus();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (!picker.hidden) unpick();
+      else if (isOpen()) { close(); opener.focus(); }
+    });
+
+    function grow(t) {
+      t.style.height = 'auto';
+      t.style.height = t.scrollHeight + 4 + 'px';
+    }
+    function field(cls, label, hint, value, change) {
+      var t = el('textarea', cls);
+      t.rows = 1;
+      t.setAttribute('aria-label', label);
+      t.placeholder = hint;
+      t.value = value;
+      t.addEventListener('input', function () { grow(t); change(t.value); });
+      return t;
+    }
+    function titleOf(page) {
+      var h = page.querySelector('h1');
+      return h ? h.textContent : page.id;
+    }
+
+    // Gone, with a way back for a moment.
+    function remove(id, row) {
+      var was = state.marks[id];
+      keep(id, null);
+      colourMarks();
+      row.textContent = '';
+      var p = el('p', 'hint', 'Removed. ');
+      p.appendChild(button('link', 'Undo', function () { clearTimeout(later); keep(id, was); draw(); }));
+      row.appendChild(p);
+      var later = setTimeout(function () { if (row.parentNode) row.parentNode.removeChild(row); }, 6000);
+    }
+    function item(id) {
+      var m = state.marks[id], row = el('div', 'item');
+      row.setAttribute('data-item', id);
+      if (m.quote) {
+        var q = lost[id] ? el('div', 'quote', m.quote) : button('quote', m.quote, function () { showMark(id); });
+        row.appendChild(q);
+      }
+      if (m.asked) row.appendChild(el('p', 'q0', m.asked));
+      row.appendChild(field('', 'Your note', 'Add a note', m.note || '', function (v) {
+        // Removed on another device a moment ago: typing here brings it back.
+        if (!state.marks[id]) state.marks[id] = m;
+        state.marks[id].note = v;
+        changed('m:' + id);
+        colourMarks();
+      }));
+      var acts = el('div', 'acts');
+      if (m.quote && canChat()) acts.appendChild(button('link', 'Ask about this', function () { ask(m.quote); }));
+      acts.appendChild(button('link', 'Remove', function () { remove(id, row); }));
+      row.appendChild(acts);
+      return row;
+    }
+    function drawNotes() {
+      body.appendChild(el('h3', '', 'My short version'));
+      var key = 'my:' + here.id;
+      body.appendChild(field('mine', 'My short version', 'This page in your own words', state.text[key] || '', function (v) {
+        state.text[key] = v;
+        changed('t:' + key);
+      }));
+      var ids = ofPage(here.id);
+      var found = ids.filter(function (k) { return !lost[k]; }), gone = ids.filter(function (k) { return lost[k]; });
+      body.appendChild(el('h3', '', 'Highlights and notes'));
+      if (!found.length) body.appendChild(el('p', 'hint', 'Select any words on the page to highlight them or write a note.'));
+      found.forEach(function (k) { body.appendChild(item(k)); });
+      if (gone.length) {
+        body.appendChild(el('h3', '', 'Lost their place'));
+        body.appendChild(el('p', 'hint', 'The course was rewritten and these words are gone. Your notes are still here.'));
+        gone.forEach(function (k) { body.appendChild(item(k)); });
+      }
+      body.appendChild(button('link allnotes', 'See my notes from all pages', function () { all = true; draw(); body.scrollTop = 0; }));
+    }
+    function everything() {
+      var out = lessons.map(function (s) { return { id: s.id, title: titleOf(s), page: s }; });
+      Object.keys(state.marks).forEach(function (k) {
+        var id = state.marks[k].page;
+        if (!out.some(function (p) { return p.id === id; })) out.push({ id: id, title: 'A page that is gone (' + id + ')' });
+      });
+      Object.keys(state.text).forEach(function (k) {
+        var id = k.slice(3);
+        if (k.indexOf('my:') === 0 && !out.some(function (p) { return p.id === id; })) out.push({ id: id, title: 'A page that is gone (' + id + ')' });
+      });
+      return out.filter(function (p) { return state.text['my:' + p.id] || ofPage(p.id).length; });
+    }
+    function drawAll() {
+      var pages = everything();
+      var row = el('div', 'row');
+      row.appendChild(button('link', 'Back to this page', function () { all = false; draw(); }));
+      if (pages.length) {
+        var b = button('link', 'Copy all', function () {
+          copy(pages.map(function (p) {
+            var lines = ['# ' + p.title];
+            if (state.text['my:' + p.id]) lines.push(state.text['my:' + p.id]);
+            ofPage(p.id).forEach(function (k) {
+              var m = state.marks[k];
+              lines.push([m.quote ? '> ' + m.quote : '', m.asked || '', m.note || ''].filter(Boolean).join('\n'));
+            });
+            return lines.join('\n\n');
+          }).join('\n\n\n'), function () { flash(b, 'Copied'); });
+        });
+        row.appendChild(b);
+      }
+      body.appendChild(row);
+      if (!pages.length) body.appendChild(el('p', 'hint', 'No notes yet.'));
+      pages.forEach(function (p) {
+        var h = el('h3');
+        if (p.page) {
+          var a = el('a', '', p.title);
+          a.href = '#/' + p.id;
+          a.addEventListener('click', function () { all = false; if (here === p.page) draw(); });
+          h.appendChild(a);
+        } else h.textContent = p.title;
+        body.appendChild(h);
+        if (state.text['my:' + p.id]) body.appendChild(el('p', 'kept', state.text['my:' + p.id]));
+        ofPage(p.id).forEach(function (k) {
+          var m = state.marks[k], box = el('div', 'item');
+          if (m.quote) box.appendChild(el('div', 'quote', m.quote));
+          if (m.asked) box.appendChild(el('p', 'q0', m.asked));
+          if (m.note) box.appendChild(el('p', 'kept', m.note));
+          body.appendChild(box);
+        });
+      });
+    }
+
+    function draw() {
+      colourMarks();
+      opener.textContent = canChat() ? 'Notes and chat' : 'Notes';
+      if (!isOpen() || !here) return;
+      if (tab === 'chat' && !canChat()) tab = 'notes';
+      top.textContent = '';
+      if (canChat()) {
+        [['notes', 'Notes'], ['chat', 'Chat']].forEach(function (t) {
+          var b = button('tab', t[1], function () { open(t[0]); top.querySelector('[aria-selected="true"]').focus(); });
+          b.setAttribute('aria-selected', tab === t[0] ? 'true' : 'false');
+          b.setAttribute('role', 'tab');
+          top.appendChild(b);
+        });
+      } else top.appendChild(el('b', '', 'Notes'));
+      top.appendChild(button('link', 'Close', function () { close(); opener.focus(); }));
+      body.textContent = '';
+      form.hidden = tab !== 'chat';
+      if (tab === 'chat') { drawAsk(); drawChat(); dial(); }
+      else {
+        hangUp();
+        shown = notesNow();
+        if (all) drawAll(); else drawNotes();
+        each('textarea', grow, body);
+      }
+    }
+    onPage = function () { unpick(); all = false; asking = ''; draw(); body.scrollTop = 0; };
+    // After a join with another device. Not while they are typing here.
+    onJoin = function () {
+      colourMarks();
+      if (tab !== 'chat' && notesNow() !== shown && !body.contains(document.activeElement)) draw();
+      else opener.textContent = canChat() ? 'Notes and chat' : 'Notes';
+    };
+
+    // The small menu at selected words.
+    var picker = el('div', 'picker');
+    picker.hidden = true;
+    picker.setAttribute('role', 'toolbar');
+    picker.setAttribute('aria-label', 'Selected words');
+    document.body.appendChild(picker);
+    // Keep the selection while the menu is pressed.
+    picker.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    picker.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    // The Notes button steps aside while the menu shows.
+    function unpick() {
+      picker.hidden = true;
+      root.classList.remove('picking');
+    }
+    function drop() {
+      unpick();
+      window.getSelection().removeAllRanges();
+    }
+    function mark(m) {
+      // The same words again: open that one, do not make a second.
+      var id = ofPage(m.page).filter(function (k) {
+        var o = state.marks[k];
+        return o.quote === m.quote && o.before === m.before;
+      })[0] || add(m);
+      drop();
+      draw();
+      return id;
+    }
+    picker.appendChild(button('', 'Highlight', function () { if (near) mark(near); }));
+    picker.appendChild(button('', 'Add note', function () {
+      if (!near) return;
+      var id = mark(near);
+      open('notes');
+      focusItem(id, true);
+    }));
+    var askButton = button('', 'Ask', function () {
+      if (!near) return;
+      var words = near.quote;
+      drop();
+      ask(words);
+    });
+    picker.appendChild(askButton);
+    function focusItem(id, write) {
+      each('.item', function (r) {
+        var on = r.getAttribute('data-item') === id;
+        r.classList.toggle('now', on);
+        if (!on) return;
+        r.scrollIntoView({ block: 'center' });
+        if (write) r.querySelector('textarea').focus({ preventScroll: true });
+        setTimeout(function () { r.classList.remove('now'); }, 2500);
+      }, body);
+    }
+    var settle = 0;
+    document.addEventListener('selectionchange', function () {
+      clearTimeout(settle);
+      settle = setTimeout(function () {
+        near = picked();
+        if (!near) return unpick();
+        root.classList.add('picking');
+        askButton.hidden = !canChat();
+        picker.hidden = false;
+        var r = window.getSelection().getRangeAt(0).getBoundingClientRect();
+        var above = r.top > 64;
+        picker.style.top = window.scrollY + (above ? r.top - 56 : r.bottom + 10) + 'px';
+        picker.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - picker.offsetWidth - 8, r.left + r.width / 2 - picker.offsetWidth / 2)) + 'px';
+      }, 180);
+    });
+    document.getElementById('main').addEventListener('click', function (e) {
+      var k = e.target.closest('mark.hl');
+      if (!k || !window.getSelection().isCollapsed) return;
+      open('notes');
+      focusItem(k.getAttribute('data-m'), false);
+    });
+
+    // ── Chat ──
+    // The page host passes each question to a helper on the user's own
+    // computer, and the answer comes back while it is being written.
+    var line = null, turns = [], helper = null, partial = {}, tries = 0, again = 0, drafts = {}, sending = null, follow = '';
+    function canChat() { return hasChat; }
+    function ask(words) {
+      asking = words;
+      open('chat');
+      asking = words;
+      drawAsk();
+      form.querySelector('textarea').focus();
+    }
+    function tell(what) {
+      if (!line || line.readyState !== 1) return false;
+      line.send(JSON.stringify(what));
+      return true;
+    }
+    function hangUp() {
+      clearTimeout(again);
+      if (line) { var old = line; line = null; old.close(); }
+    }
+    function dial() {
+      if (line || !canChat()) return;
+      clearTimeout(again);
+      var mine = line = new WebSocket(new URL('chat', location.href.split('#')[0]).href.replace(/^http/, 'ws'));
+      mine.onmessage = function (e) {
+        if (mine !== line) return;
+        var d;
+        try { d = JSON.parse(e.data); } catch (x) { return; }
+        tries = 0;
+        if (d.t === 'all') { turns = d.turns; helper = d.helper; partial = {}; follow = (turns.filter(function (x) { return here && x.page === here.id; }).pop() || {}).id || ''; drawAway(); drawChat(); }
+        else if (d.t === 'helper') { helper = d.on; drawAway(); drawChat(); }
+        else if (d.t === 'turn') {
+          var at = turns.findIndex(function (x) { return x.id === d.turn.id; });
+          if (sending && sending.id === d.turn.id) sending = null;
+          if (at < 0) turns.push(d.turn); else turns[at] = d.turn;
+          if (d.turn.state !== 'working') delete partial[d.turn.id];
+          drawChat();
+        } else if (d.t === 'cleared') { turns = turns.filter(function (x) { return x.page !== d.page; }); drawChat(); }
+        else if (d.t === 'partial') { partial[d.id] = { text: d.text || '', look: !!d.look }; drawSaid(d.id); }
+      };
+      mine.onclose = function () {
+        if (mine !== line) return;
+        line = null;
+        helper = null;
+        tries++;
+        // The question may not have arrived. Put it back in the box.
+        if (sending && !drafts[sending.page]) { drafts[sending.page] = sending.words; asking = sending.quote; sending = null; drawAsk(); }
+        drawAway();
+        again = setTimeout(function () { if (isOpen() && tab === 'chat') dial(); }, Math.min(20000, 1000 * Math.pow(2, tries)));
+      };
+    }
+
+    // Answers come as light Markdown. Built as elements, never as HTML.
+    function inline(text, into) {
+      var re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\([^)]*\)/g, at = 0, m;
+      while ((m = re.exec(text))) {
+        into.appendChild(document.createTextNode(text.slice(at, m.index)));
+        if (m[1]) into.appendChild(el('b', '', m[1]));
+        else if (m[2]) into.appendChild(el('code', '', m[2]));
+        else into.appendChild(document.createTextNode(m[3]));
+        at = m.index + m[0].length;
+      }
+      into.appendChild(document.createTextNode(text.slice(at)));
+    }
+    function rich(text, into) {
+      var list = null, para = null, fence = null;
+      text.split('\n').forEach(function (l) {
+        if (/^\s*```/.test(l)) {
+          if (fence) fence = null;
+          else { var pre = el('pre'); fence = el('code'); pre.appendChild(fence); into.appendChild(pre); }
+          list = para = null;
+          return;
+        }
+        if (fence) { fence.appendChild(document.createTextNode(l + '\n')); return; }
+        var m = /^\s*(?:([-*])|\d+[.)])\s+(.*)$/.exec(l);
+        if (m) {
+          var kind = m[1] ? 'UL' : 'OL';
+          if (!list || list.tagName !== kind) { list = el(kind); into.appendChild(list); }
+          var li = el('li');
+          inline(m[2], li);
+          list.appendChild(li);
+          para = null;
+          return;
+        }
+        if (!l.trim()) { para = null; if (list) list._gap = true; return; }
+        list = null;
+        var h = /^#+\s+(.*)$/.exec(l);
+        if (h) { var b = el('p'); b.appendChild(el('b', '', h[1])); into.appendChild(b); para = null; return; }
+        if (para) para.appendChild(document.createTextNode(' '));
+        else { para = el('p'); into.appendChild(para); }
+        inline(l, para);
+      });
+    }
+    // The newest answer moves up as it grows, until its question is at the
+    // top. Then it stays, so a long answer is read from its start.
+    function settleAt(was) {
+      var box = follow && body.querySelector('[data-turn="' + follow + '"]');
+      body.scrollTop = box ? box.offsetTop - body.offsetTop - 14 : was;
+    }
+    ['wheel', 'touchmove', 'pointerdown'].forEach(function (n) {
+      body.addEventListener(n, function () { follow = ''; }, { passive: true });
+    });
+    function drawSaid(id) {
+      var box = body.querySelector('[data-turn="' + id + '"] .said');
+      var t = turns.filter(function (x) { return x.id === id; })[0];
+      if (!box || !t) return;
+      var was = body.scrollTop;
+      box.textContent = '';
+      var p = partial[id];
+      if (t.state === 'working') {
+        if (p && p.text) rich(p.text, box);
+        if (!p || !p.text || p.look) box.appendChild(el('p', 'state', p && p.look ? 'Looking in the code…' : 'Thinking…'));
+      } else if (t.state === 'waiting') {
+        box.appendChild(el('p', 'state', helper ? 'Next in line.' : 'Waiting for your computer.'));
+      } else if (t.state === 'stopped') {
+        box.appendChild(el('p', 'state', 'Stopped.'));
+      } else if (t.state === 'failed') {
+        box.appendChild(el('p', 'state', t.answer || 'That did not work.'));
+      } else rich(t.answer, box);
+      settleAt(was);
+    }
+    function drawChat() {
+      if (!isOpen() || tab !== 'chat' || !here) return;
+      var was = body.scrollTop;
+      body.textContent = '';
+      body.setAttribute('aria-live', 'polite');
+      var mine = turns.filter(function (t) { return t.page === here.id; });
+      if (!mine.length) body.appendChild(el('p', 'hint', 'Ask anything about this page. The answer can look in the real code, but it cannot change it.'));
+      mine.forEach(function (t) {
+        var box = el('div', 'turn');
+        box.setAttribute('data-turn', t.id);
+        var q = el('div', 'asked');
+        if (t.quote) q.appendChild(el('div', 'quote', t.quote));
+        q.appendChild(document.createTextNode(t.question));
+        box.appendChild(q);
+        box.appendChild(el('div', 'said'));
+        var acts = el('div', 'acts');
+        if (t.state === 'done') {
+          var kept = Object.keys(state.marks).some(function (k) { return state.marks[k].from === t.id; });
+          var b = button('link', kept ? 'Saved in notes' : 'Save as note', function () {
+            if (kept) return;
+            kept = true;
+            add({ page: t.page, quote: t.quote || '', before: '', after: '', asked: t.question, note: t.answer, from: t.id });
+            colourMarks();
+            b.textContent = 'Saved in notes';
+          });
+          acts.appendChild(b);
+        }
+        if (t.state === 'working' || t.state === 'waiting') acts.appendChild(button('link', 'Stop', function () { tell({ t: 'stop', id: t.id }); }));
+        if (t.state === 'failed' || t.state === 'stopped') acts.appendChild(button('link', 'Try again', function () { tell({ t: 'again', id: t.id }); }));
+        box.appendChild(acts);
+        body.appendChild(box);
+        drawSaid(t.id);
+      });
+      if (mine.length && !mine.some(function (t) { return t.state === 'working'; })) {
+        var clear = el('p', 'hint');
+        clear.appendChild(button('link', 'Clear this chat', function () {
+          clear.textContent = 'Delete these questions and answers? ';
+          clear.appendChild(button('link', 'Yes, delete', function () { tell({ t: 'clear', page: here.id }); }));
+          clear.appendChild(document.createTextNode('  '));
+          clear.appendChild(button('link', 'No', drawChat));
+        }));
+        body.appendChild(clear);
+      }
+      settleAt(was);
+    }
+    function drawAway() {
+      var p = form.querySelector('.away');
+      if (!p) return;
+      var text = '';
+      if (!line && tries > 2) text = 'Cannot reach the chat. Check your internet, or reload the page to sign in again.';
+      else if (helper === false) text = 'Your computer is off, or the chat helper is not running. You can still ask. It answers when it is back.';
+      p.textContent = text;
+      p.hidden = !text;
+    }
+    function drawAsk() {
+      if (form.hidden) return;
+      form.textContent = '';
+      form.appendChild(el('p', 'away'));
+      if (asking) {
+        form.appendChild(el('div', 'quote', asking));
+        form.appendChild(button('link', 'Ask without these words', function () { asking = ''; drawAsk(); form.querySelector('textarea').focus(); }));
+      }
+      var page = here;
+      var t = field('', 'Your question', asking ? 'What do you want to know about it?' : 'Ask about this page', drafts[page.id] || '', function (v) { drafts[page.id] = v; });
+      form.appendChild(t);
+      var go = el('button', 'btn', 'Ask');
+      go.type = 'submit';
+      form.appendChild(go);
+      t.addEventListener('keydown', function (e) {
+        // On a touch screen, Enter makes a new line.
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
+          e.preventDefault();
+          send();
+        }
+      });
+      grow(t);
+      drawAway();
+    }
+    function send() {
+      var t = form.querySelector('textarea'), words = t.value.trim();
+      if (!words) return;
+      var built = document.querySelector('.rail .built');
+      var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      var ok = tell({
+        t: 'ask', id: id, page: here.id, title: titleOf(here), quote: asking, question: words.slice(0, 4000),
+        context: (built ? built.textContent + '\n\n' : '') + letters(here).text.slice(0, 16000)
+      });
+      // Not connected: keep the words in the box, and say why.
+      if (!ok) { tries = Math.max(tries, 3); drawAway(); return; }
+      sending = { id: id, page: here.id, words: words, quote: asking };
+      delete drafts[here.id];
+      asking = '';
+      drawAsk();
+      form.querySelector('textarea').focus();
+      follow = id;
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); send(); });
+    draw();
+  })();
 
   refresh();
   route(false);
