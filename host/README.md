@@ -85,7 +85,10 @@ Without this part the pages work as before, with no Chat tab.
    and its secret.
 2. In the Access application, add a second rule with the action "Service
    Auth" that allows that token.
-3. In `wrangler.jsonc`, set `HELPER_ID` to the client id. Deploy again.
+3. In `wrangler.jsonc`, set `HELPER_ID` to the client id. If you set the
+   host up before the chat existed, first copy the `durable_objects` and
+   `migrations` lines from `wrangler.example.jsonc`. Without them the Chat
+   tab never shows. Deploy again.
 4. Make `~/.pabs-host/chat.json`. Keep it to yourself:
 
        {

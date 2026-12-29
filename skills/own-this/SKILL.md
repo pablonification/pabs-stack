@@ -175,10 +175,11 @@ GOOD
   You do not build it, the template has it. When you rewrite a course,
   keep each lesson's `id`, or notes lose their page. A note finds its place
   by the words it marks. If those words are gone, it stays in the list.
-- The panel has a Chat tab when the host has the chat set up
-  (`~/.pabs-host/chat.json` exists). Add the course and the app's folder
-  to `courses` in that file, so answers can come from the code. Never print
-  what else is in that file.
+- The panel has a Chat tab when the host was deployed with the chat (see
+  "Add the chat" in `host/README.md`). If `~/.pabs-host/chat.json` exists
+  on this computer, add the course and the app's folder to `courses` in
+  it, so answers can come from the code. Never print what else is in that
+  file.
 - Look at the built page as pictures before you hand it over: one
   lesson, the map, and a phone width.
 
