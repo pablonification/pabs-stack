@@ -724,7 +724,8 @@
   }
   // "at" holds when each answer last changed, so two devices can be
   // joined: for every answer, the newer one wins.
-  function stamp(k) { state.at[k] = Date.now(); }
+  // Always later than what it replaces, also when another device's clock is ahead.
+  function stamp(k) { state.at[k] = Math.max(Date.now(), (state.at[k] || 0) + 1); }
   function store() {
     try {
       if (durable) localStorage.setItem(KEY, JSON.stringify(state));
@@ -1216,7 +1217,7 @@
   (function () {
     var SKIP = 'button, textarea, script, style, svg, .mermaid, .end, .verdict';
     var shell = document.querySelector('.shell');
-    var tab = 'notes', all = false, near = null, asking = '', drawn = '', shown = '';
+    var tab = 'notes', all = false, near = null, asking = '', drawn = '', shown = '', stale = false;
 
     // All words of a page as one line of text, and where each letter sits.
     function letters(page) {
@@ -1429,7 +1430,7 @@
     desk.addEventListener('focusin', function () { if (!going) { since = Date.now(); fit(); } setTimeout(fit, 1000); });
     desk.addEventListener('focusout', function () {
       // Not in the middle of a press, or the button moves away from under it.
-      setTimeout(function () { if (pressing) afterPress.push(fit); else fit(); }, 0);
+      setTimeout(function () { if (pressing) afterPress.push(fit, catchUp); else { fit(); catchUp(); } }, 0);
     });
     // Puts the caret in a box. A phone scrolls everything to reach a box low
     // on the screen, so for one moment the box says it is high up.
@@ -1951,6 +1952,7 @@
       } else top.appendChild(el('b', '', 'Notes'));
       top.appendChild(button('link size', full ? 'Smaller' : 'Full screen', function () { fill(!full); }));
       top.appendChild(button('link', 'Close', function () { close(); opener.focus(); }));
+      stale = false;
       body.textContent = '';
       form.hidden = tab !== 'chat';
       if (tab === 'chat') { drawAsk(); drawChat(); dial(); }
@@ -1964,9 +1966,14 @@
     // After a join with another device. Not while they are typing here.
     onJoin = function () {
       colourMarks();
-      if (tab !== 'chat' && notesNow() !== shown && !body.contains(document.activeElement)) draw();
-      else opener.textContent = canChat() ? 'Notes and chat' : 'Notes';
+      if (tab !== 'chat' && notesNow() !== shown) stale = true;
+      opener.textContent = canChat() ? 'Notes and chat' : 'Notes';
+      catchUp();
     };
+    // Shows what a join brought, once they are done typing.
+    function catchUp() {
+      if (stale && isOpen() && tab !== 'chat' && !body.contains(document.activeElement)) draw();
+    }
 
     // The small menu at selected words.
     var picker = el('div', 'picker');
@@ -2064,6 +2071,15 @@
     function hangUp() {
       clearTimeout(again);
       if (line) { var old = line; line = null; old.close(); }
+      unsent();
+    }
+    // The question may not have arrived. Put it back in the box.
+    function unsent() {
+      if (!sending) return;
+      var typed = drafts[sending.page];
+      drafts[sending.page] = sending.words + (typed ? '\n\n' + typed : '');
+      if (!typed) asking = sending.quote;
+      sending = null;
     }
     function dial() {
       if (line || !canChat()) return;
@@ -2090,8 +2106,7 @@
         line = null;
         helper = null;
         tries++;
-        // The question may not have arrived. Put it back in the box.
-        if (sending && !drafts[sending.page]) { drafts[sending.page] = sending.words; asking = sending.quote; sending = null; drawAsk(); }
+        if (sending) { unsent(); drawAsk(); }
         drawAway();
         again = setTimeout(function () { if (isOpen() && tab === 'chat') dial(); }, Math.min(20000, 1000 * Math.pow(2, tries)));
       };
@@ -2207,7 +2222,8 @@
     }
     function send() {
       var t = form.querySelector('textarea'), words = t.value.trim();
-      if (!words) return;
+      // One at a time, until the desk says it has the last one.
+      if (!words || sending) return;
       var built = document.querySelector('.rail .built');
       var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
       var ok = tell({

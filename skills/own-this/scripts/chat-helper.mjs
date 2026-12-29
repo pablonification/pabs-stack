@@ -38,11 +38,11 @@ function codeFor(course, from) {
   const commit = git('rev-parse', 'HEAD');
   const home = path.join(DIR, 'code', course);
   const copy = path.join(home, commit.slice(0, 12));
-  const about = { copy, commit: commit.slice(0, 8), date: git('show', '-s', '--format=%ad', '--date=format:%d %b %Y', 'HEAD') };
+  const about = { copy, commit: commit.slice(0, 8), date: git('show', '-s', '--format=%ad', '--date=format:%d %b %Y', commit) };
   if (fs.existsSync(path.join(copy, '.complete'))) return about;
   fs.rmSync(home, { recursive: true, force: true });
   fs.mkdirSync(copy, { recursive: true });
-  git('archive', '--format=zip', '-o', path.join(copy, 'code.zip'), 'HEAD');
+  git('archive', '--format=zip', '-o', path.join(copy, 'code.zip'), commit);
   unzip(copy);
   fs.rmSync(path.join(copy, 'code.zip'));
   // In case one was committed by mistake.
